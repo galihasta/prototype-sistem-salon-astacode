@@ -4,6 +4,7 @@ import { useErpStore } from '../store/useErpStore';
 import type { Reservation, ReservationStatus } from '../types/erp';
 import { formatIDR, formatMinToTime, genId, TODAY_ISO } from '../utils/export';
 import { Modal, ConfirmDialog } from './Modal';
+import { TimeInput } from './TimeInput';
 
 const STATUS_META: Record<ReservationStatus, { label: string; bg: string; fg: string }> = {
   booked: { label: 'Booked', bg: '#E5EEFA', fg: '#1B4B91' },
@@ -907,20 +908,20 @@ export function ReservasiView() {
               className="h-9 w-full rounded-lg border border-[#CFC6CB] px-3 text-xs"
             />
           </label>
-          <label className="space-y-1">
-            <span className="text-xs font-semibold text-[#4A3F45]">Jam jadwal</span>
-            <select
-              value={fTimeMin}
-              onChange={(e) => setFTimeMin(Number(e.target.value))}
-              className="h-9 w-full rounded-lg border border-[#CFC6CB] px-2.5 font-mono text-xs"
-            >
-              {Array.from({ length: 17 }, (_, i) => 540 + i * 30).map((m) => (
-                <option key={m} value={m}>
-                  {formatMinToTime(m)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="space-y-1 sm:col-span-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#4A3F45]">Jam jadwal</span>
+              <span className="text-[11px] text-[#6B5F66]">Pilih dropdown atau ketik manual</span>
+            </div>
+            <TimeInput
+              valueMin={fTimeMin}
+              onChangeMin={setFTimeMin}
+              startMin={540}
+              endMin={1080}
+              stepMin={30}
+              ariaLabel="Jam jadwal reservasi"
+            />
+          </div>
           <label className="space-y-1 sm:col-span-2">
             <span className="text-xs font-semibold text-[#4A3F45]">Sumber reservasi</span>
             <select

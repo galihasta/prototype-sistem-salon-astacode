@@ -156,7 +156,11 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
             ? currentUser.branchId
             : db.branches[0]?.id || 'cab-dad';
       const key = `${checkBranch}:${currentUser.roleId}:${module}`;
-      return db.permissions[key] ?? 'none';
+      if (db.permissions[key] !== undefined) return db.permissions[key];
+      if (module === 'pusat' && (currentUser.roleId === 'role-hrd' || currentUser.roleId === 'role-akuntan')) {
+        return 'view';
+      }
+      return 'none';
     },
     [currentUser, db.branches, db.permissions],
   );

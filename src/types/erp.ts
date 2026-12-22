@@ -1,5 +1,6 @@
 export type ModuleKey =
   | 'dashboard'
+  | 'pusat'
   | 'reservasi'
   | 'member'
   | 'portal'

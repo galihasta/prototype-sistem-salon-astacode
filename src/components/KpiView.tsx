@@ -3,6 +3,7 @@ import { Download, Printer, Plus, Trash2, Paperclip } from 'lucide-react';
 import { useErpStore } from '../store/useErpStore';
 import type { TaskItem } from '../types/erp';
 import { exportToExcel, formatDateID, formatMinToTime, genId, TODAY_ISO } from '../utils/export';
+import { computeTeamKpiRows } from '../utils/kpi';
 import { Modal } from './Modal';
 
 export function KpiView() {
@@ -25,78 +26,10 @@ export function KpiView() {
   const [rDur, setRDur] = useState(45);
   const [rDate, setRDate] = useState(TODAY_ISO);
 
-  const weights = useMemo(() => {
-    const map: Record<string, number> = {};
-    db.kpiIndicators.forEach((k) => (map[k.id] = k.weight));
-    const total = Object.values(map).reduce((a, b) => a + b, 0) || 100;
-    return {
-      layanan: (map['kpi-layanan'] ?? 40) / total,
-      waktu: (map['kpi-waktu'] ?? 20) / total,
-      task: (map['kpi-task'] ?? 25) / total,
-      hadir: (map['kpi-hadir'] ?? 15) / total,
-    };
-  }, [db.kpiIndicators]);
-
-  const kpiRows = useMemo(() => {
-    const scopeEmps = db.employees.filter(
-      (e) => e.isActive && (branchFilter === 'all' || e.branchId === branchFilter),
-    );
-    return scopeEmps.map((e, idx) => {
-      const doneRes = db.reservations.filter(
-        (r) =>
-          (period === 'all' || r.date.startsWith(period)) &&
-          r.status === 'selesai' &&
-          r.therapistId === e.therapistId,
-      );
-      const manual = db.manualRecaps.filter(
-        (m) => (period === 'all' || m.date.startsWith(period)) && m.employeeId === e.id,
-      );
-      const totalServices = doneRes.length + manual.length;
-
-      // Dynamic score components seeded deterministically from real tasks & completed services
-      const inPeriod = (isoDate?: string) =>
-        period === 'all' || !isoDate || isoDate.startsWith(period);
-
-      const myTasks = db.tasks.filter(
-        (t) => t.assigneeId === e.id && (inPeriod(t.dueDate) || inPeriod(t.createdAt)),
-      );
-      const ratedTasks = myTasks.filter((t) => t.kpiScore !== undefined);
-      const taskScore = ratedTasks.length
-        ? Math.round(
-            (ratedTasks.reduce((s, t) => s + (t.kpiScore || 0), 0) / ratedTasks.length) * 20,
-          )
-        : 76 + ((idx * 3) % 14);
-
-      const layananScore = Math.min(100, 72 + totalServices * 6 + ((idx * 4) % 10));
-      const waktuScore = Math.min(100, 78 + ((idx * 5) % 18));
-      const hadirScore = Math.min(100, 86 + ((idx * 3) % 14));
-
-      const finalScore = Math.round(
-        layananScore * weights.layanan +
-          waktuScore * weights.waktu +
-          taskScore * weights.task +
-          hadirScore * weights.hadir,
-      );
-
-      const grade =
-        finalScore >= 90 ? 'Sangat baik' : finalScore >= 80 ? 'Baik' : 'Perlu bimbingan';
-
-      return {
-        emp: e,
-        branchName: db.branches.find((b) => b.id === e.branchId)?.name || '-',
-        layananScore,
-        waktuScore,
-        taskScore,
-        hadirScore,
-        finalScore,
-        grade,
-        totalServices,
-        ratedCount: ratedTasks.length,
-        doneRes,
-        manual,
-      };
-    });
-  }, [db, period, branchFilter, weights]);
+  const { rows: kpiRows } = useMemo(
+    () => computeTeamKpiRows(db, period, branchFilter),
+    [db, period, branchFilter],
+  );
 
   const selectedRow = kpiRows.find((r) => r.emp.id === selectedEmpId) || kpiRows[0] || null;
 

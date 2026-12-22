@@ -40,6 +40,22 @@ export function formatMinToTime(min: number): string {
   return `${String(h).padStart(2, '0')}.${String(m).padStart(2, '0')}`;
 }
 
+export function formatMinToInputTime(min: number): string {
+  const safe = Math.max(0, Math.min(1439, Math.round(min)));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function parseTimeToMin(value: string): number | null {
+  const m = value.trim().match(/^(\d{1,2})[:.](\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mm = Number(m[2]);
+  if (h < 0 || h > 23 || mm < 0 || mm > 59) return null;
+  return h * 60 + mm;
+}
+
 export function formatDateID(isoDate: string): string {
   if (!isoDate) return '-';
   const parts = isoDate.slice(0, 10).split('-').map(Number);

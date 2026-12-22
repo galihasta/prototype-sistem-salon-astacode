@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   LayoutDashboard,
+  Building2,
   CalendarClock,
   Users,
   Globe,
@@ -17,6 +18,7 @@ import {
 import { ErpProvider, useErpStore } from './store/useErpStore';
 import type { ModuleKey } from './types/erp';
 import { DashboardView } from './components/DashboardView';
+import { MonitoringPusatView } from './components/MonitoringPusatView';
 import { ReservasiView } from './components/ReservasiView';
 import { MemberView } from './components/MemberView';
 import { PortalView } from './components/PortalView';
@@ -34,14 +36,17 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Ringkasan',
-    items: [{ key: 'dashboard', label: 'Dashboard cabang', icon: LayoutDashboard }],
+    items: [
+      { key: 'dashboard', label: 'Dashboard cabang', icon: LayoutDashboard },
+      { key: 'pusat', label: 'Monitoring Pusat', icon: Building2 },
+    ],
   },
   {
     title: 'Reservasi & Portal',
     items: [
       { key: 'reservasi', label: 'Papan antrian', icon: CalendarClock },
       { key: 'member', label: 'Member & laporan', icon: Users },
-      { key: 'portal', label: 'Portal pelanggan', icon: Globe },
+      { key: 'portal', label: 'Sheren Beautycentre', icon: Globe },
       { key: 'booking', label: 'Booking VIP', icon: BookmarkCheck },
     ],
   },
@@ -64,9 +69,10 @@ const NAV_GROUPS: NavGroup[] = [
 
 const MODULE_LABELS: Record<ModuleKey, string> = {
   dashboard: 'Dashboard cabang',
+  pusat: 'Monitoring Pusat',
   reservasi: 'Papan antrian',
   member: 'Member & laporan',
-  portal: 'Portal pelanggan',
+  portal: 'Sheren Beautycentre',
   booking: 'Booking VIP',
   tugas: 'Tugas Kanban',
   kpi: 'KPI & recap harian',
@@ -86,6 +92,7 @@ function ErpShell() {
 
   const [active, setActive] = useState<ModuleKey>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [portalFullscreen, setPortalFullscreen] = useState(false);
 
   const currentUser = db.users.find((u) => u.id === currentUserId) || db.users[0];
   const currentRole = db.roles.find((r) => r.id === currentUser?.roleId);
@@ -93,6 +100,7 @@ function ErpShell() {
 
   const handleNavigate = (mod: ModuleKey) => {
     if (mod !== 'booking') setBookingPrefill({});
+    if (mod !== 'portal') setPortalFullscreen(false);
     setActive(mod);
     setMobileNavOpen(false);
     window.scrollTo({ top: 0 });
@@ -100,9 +108,36 @@ function ErpShell() {
 
   const openBookingWithPrefill = (prefill?: { branchId?: string; serviceId?: string }) => {
     setBookingPrefill(prefill || {});
+    setPortalFullscreen(false);
     setActive('booking');
     window.scrollTo({ top: 0 });
   };
+
+  if (active === 'portal' && portalFullscreen && accessLevel !== 'none') {
+    return (
+      <>
+        <PortalView
+          onOpenBooking={openBookingWithPrefill}
+          fullscreen
+          onToggleFullscreen={() => setPortalFullscreen(false)}
+        />
+        {toast && (
+          <div
+            className={`fixed right-4 bottom-4 z-50 rounded-lg px-4 py-2.5 text-xs font-semibold text-white shadow-sm no-print ${
+              toast.type === 'err'
+                ? 'bg-[#9A1F18]'
+                : toast.type === 'warn'
+                  ? 'bg-[#8C5300]'
+                  : 'bg-[#3A1230]'
+            }`}
+            role="status"
+          >
+            {toast.text}
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-[#F6F4F5] text-[#221A1F]">
@@ -256,9 +291,16 @@ function ErpShell() {
           ) : (
             <>
               {active === 'dashboard' && <DashboardView onNavigate={handleNavigate} />}
+              {active === 'pusat' && <MonitoringPusatView onNavigate={handleNavigate} />}
               {active === 'reservasi' && <ReservasiView />}
               {active === 'member' && <MemberView />}
-              {active === 'portal' && <PortalView onOpenBooking={openBookingWithPrefill} />}
+              {active === 'portal' && (
+                <PortalView
+                  onOpenBooking={openBookingWithPrefill}
+                  fullscreen={false}
+                  onToggleFullscreen={() => setPortalFullscreen(true)}
+                />
+              )}
               {active === 'booking' && (
                 <BookingView onDoneGoQueue={() => handleNavigate('reservasi')} />
               )}

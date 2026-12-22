@@ -2,8 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { Plus, Edit3, Trash2, Search, Download, Upload, RotateCcw } from 'lucide-react';
 import { useErpStore } from '../store/useErpStore';
 import type { AccessLevel, ErpDatabase, ModuleKey } from '../types/erp';
-import { formatDateTimeID, genId } from '../utils/export';
+import { formatDateTimeID, formatMinToInputTime, genId, parseTimeToMin } from '../utils/export';
 import { Modal, ConfirmDialog } from './Modal';
+import { TimeInput } from './TimeInput';
 
 type MasterSection = 'data' | 'rbac' | 'audit' | 'db';
 
@@ -33,7 +34,7 @@ type MasterKey =
 interface FieldSpec {
   key: string;
   label: string;
-  type: 'text' | 'number' | 'date' | 'select' | 'checkbox';
+  type: 'text' | 'number' | 'date' | 'time' | 'select' | 'checkbox';
   options?: (db: ErpDatabase) => { value: string; label: string }[];
   required?: boolean;
 }
@@ -267,8 +268,8 @@ const MASTER_CONFIGS: MasterConfig[] = [
     ],
     fields: [
       { key: 'name', label: 'Nama shift', type: 'text', required: true },
-      { key: 'startHour', label: 'Jam mulai (HH:MM)', type: 'text' },
-      { key: 'endHour', label: 'Jam selesai (HH:MM)', type: 'text' },
+      { key: 'startHour', label: 'Jam mulai', type: 'time' },
+      { key: 'endHour', label: 'Jam selesai', type: 'time' },
       { key: 'isActive', label: 'Aktif', type: 'checkbox' },
     ],
     defaults: () => ({ name: '', startHour: '09:00', endHour: '17:00', isActive: true }),
@@ -522,6 +523,7 @@ const MASTER_CONFIGS: MasterConfig[] = [
 
 const RBAC_MODULES: { key: ModuleKey; label: string }[] = [
   { key: 'dashboard', label: 'Dashboard cabang' },
+  { key: 'pusat', label: 'Monitoring Pusat' },
   { key: 'reservasi', label: 'Papan antrian' },
   { key: 'member', label: 'Member & laporan' },
   { key: 'portal', label: 'Portal pelanggan' },
@@ -1152,6 +1154,27 @@ export function MasterDataView() {
                     ))}
                   </select>
                 </label>
+              );
+            }
+            if (f.type === 'time') {
+              const parsed = parseTimeToMin(String(formState[f.key] ?? '09:00')) ?? 540;
+              return (
+                <div key={f.key} className="space-y-1 sm:col-span-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#4A3F45]">{f.label}</span>
+                    <span className="text-[11px] text-[#6B5F66]">Dropdown atau manual</span>
+                  </div>
+                  <TimeInput
+                    valueMin={parsed}
+                    onChangeMin={(min) =>
+                      setFormState((prev) => ({ ...prev, [f.key]: formatMinToInputTime(min) }))
+                    }
+                    startMin={360}
+                    endMin={1380}
+                    stepMin={30}
+                    ariaLabel={f.label}
+                  />
+                </div>
               );
             }
             return (

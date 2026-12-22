@@ -10,6 +10,7 @@ import {
   genId,
   TODAY_ISO,
 } from '../utils/export';
+import { TimeInput } from './TimeInput';
 
 interface BookingViewProps {
   onDoneGoQueue: () => void;
@@ -97,6 +98,16 @@ export function BookingView({ onDoneGoQueue }: BookingViewProps) {
     return branchTherapists.length > 0 && busySet.size >= branchTherapists.length;
   };
 
+  const presetSlotList = useMemo(() => {
+    const list: number[] = [];
+    for (let m = 540; m <= 1080; m += 30) list.push(m);
+    return list;
+  }, []);
+  const busyPresetSlots = useMemo(
+    () => new Set(presetSlotList.filter((m) => getSlotConflict(m))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.reservations, branchId, date, therapistId, serviceId, editingRes?.id],
+  );
   const allSlotsFull = SLOTS.every((m) => getSlotConflict(m));
   const selectedSlotBusy = getSlotConflict(slotMin);
 
@@ -438,10 +449,34 @@ export function BookingView({ onDoneGoQueue }: BookingViewProps) {
                   );
                 })}
               </div>
+              <div className="mt-4 space-y-1.5 rounded-lg border border-[#EAE5E7] bg-[#FAF8F9] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#4A3F45]">
+                    Pilih jam lewat dropdown atau ketik manual
+                  </span>
+                  <span className="font-mono text-xs font-semibold tabular-nums text-[#221A1F]">
+                    Terpilih: {formatMinToTime(slotMin)}
+                  </span>
+                </div>
+                <TimeInput
+                  valueMin={slotMin}
+                  onChangeMin={setSlotMin}
+                  startMin={540}
+                  endMin={1080}
+                  stepMin={30}
+                  disabledValues={busyPresetSlots}
+                  ariaLabel="Jam kunjungan booking"
+                />
+                {selectedSlotBusy && (
+                  <p className="text-xs font-semibold text-[#9A1F18]">
+                    Jam {formatMinToTime(slotMin)} bentrok dengan jadwal aktif. Pilih jam atau terapis lain.
+                  </p>
+                )}
+              </div>
               <p className="mt-2 text-xs text-[#6B5F66]">
                 Slot bertanda coret sudah terisi/bentrok dengan jadwal aktif di Papan Antrian.
               </p>
-              {allSlotsFull && (
+              {allSlotsFull && selectedSlotBusy && (
                 <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#F0C8C5] bg-[#FDF1F0] px-3 py-2 text-xs font-semibold text-[#9A1F18]">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>Semua slot pada tanggal dan terapis ini sudah penuh. Pilih tanggal atau terapis lain.</span>
@@ -553,7 +588,7 @@ export function BookingView({ onDoneGoQueue }: BookingViewProps) {
             </button>
             <button
               type="button"
-              disabled={step === 4 && (allSlotsFull || selectedSlotBusy)}
+              disabled={step === 4 && selectedSlotBusy}
               onClick={() => {
                 if (step === 5) handleConfirm();
                 else setStep((prev) => prev + 1);

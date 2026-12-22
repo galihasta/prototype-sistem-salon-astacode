@@ -2,6 +2,7 @@ import type { ErpDatabase, ModuleKey, AccessLevel, PermissionMap } from '../type
 
 const ALL_MODULES: ModuleKey[] = [
   'dashboard',
+  'pusat',
   'reservasi',
   'member',
   'portal',
@@ -18,6 +19,7 @@ function buildInitialPermissions(): PermissionMap {
   const roleDefaults: Record<string, Record<ModuleKey, AccessLevel>> = {
     'role-owner': {
       dashboard: 'full',
+      pusat: 'full',
       reservasi: 'full',
       member: 'full',
       portal: 'full',
@@ -29,6 +31,7 @@ function buildInitialPermissions(): PermissionMap {
     },
     'role-admin': {
       dashboard: 'full',
+      pusat: 'none',
       reservasi: 'full',
       member: 'full',
       portal: 'full',
@@ -40,6 +43,7 @@ function buildInitialPermissions(): PermissionMap {
     },
     'role-hrd': {
       dashboard: 'view',
+      pusat: 'view',
       reservasi: 'view',
       member: 'view',
       portal: 'view',
@@ -51,6 +55,7 @@ function buildInitialPermissions(): PermissionMap {
     },
     'role-akuntan': {
       dashboard: 'view',
+      pusat: 'view',
       reservasi: 'none',
       member: 'view',
       portal: 'none',
@@ -62,6 +67,7 @@ function buildInitialPermissions(): PermissionMap {
     },
     'role-terapis': {
       dashboard: 'none',
+      pusat: 'none',
       reservasi: 'view',
       member: 'none',
       portal: 'view',
