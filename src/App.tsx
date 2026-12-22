@@ -82,11 +82,41 @@ const MODULE_LABELS: Record<ModuleKey, string> = {
   master: 'Master data & akses',
 };
 
-function readInitialSurface(): AppSurface {
+const VALID_ERP_MODULES: ModuleKey[] = [
+  'dashboard',
+  'pusat',
+  'reservasi',
+  'member',
+  'booking',
+  'tugas',
+  'kpi',
+  'akuntansi',
+  'master',
+];
+
+function parseRoute(): { surface: AppSurface; module?: ModuleKey } {
   const hash = window.location.hash.toLowerCase();
-  if (hash.startsWith('#/erp')) return 'erp';
-  if (hash.startsWith('#/booking')) return 'site-booking';
-  return 'site';
+  const path = window.location.pathname.toLowerCase();
+
+  if (hash.startsWith('#/erp')) {
+    const seg = hash.replace(/^#\/erp\/?/, '').split(/[/?]/)[0] as ModuleKey;
+    return {
+      surface: 'erp',
+      module: VALID_ERP_MODULES.includes(seg) ? seg : 'dashboard',
+    };
+  }
+  if (hash.startsWith('#/booking')) return { surface: 'site-booking' };
+  if (hash === '#/' || hash === '#') return { surface: 'site' };
+
+  if (path.startsWith('/erp')) {
+    const seg = path.replace(/^\/erp\/?/, '').split(/[/?]/)[0] as ModuleKey;
+    return {
+      surface: 'erp',
+      module: VALID_ERP_MODULES.includes(seg) ? seg : 'dashboard',
+    };
+  }
+  if (path.startsWith('/booking')) return { surface: 'site-booking' };
+  return { surface: 'site' };
 }
 
 function ErpShell() {
@@ -99,14 +129,24 @@ function ErpShell() {
     toast,
   } = useErpStore();
 
-  const [surface, setSurface] = useState<AppSurface>(readInitialSurface);
-  const [active, setActive] = useState<ModuleKey>('dashboard');
+  const initialRoute = parseRoute();
+  const [surface, setSurface] = useState<AppSurface>(initialRoute.surface);
+  const [active, setActive] = useState<ModuleKey>(initialRoute.module || 'dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  const navigateSurface = (next: AppSurface) => {
+  const navigateSurface = (next: AppSurface, nextModule?: ModuleKey) => {
+    const targetMod = nextModule || active;
     setSurface(next);
+    if (nextModule) setActive(nextModule);
     setMobileNavOpen(false);
-    const nextHash = next === 'erp' ? '#/erp' : next === 'site-booking' ? '#/booking' : '#/';
+    const nextHash =
+      next === 'erp'
+        ? targetMod === 'dashboard'
+          ? '#/erp'
+          : `#/erp/${targetMod}`
+        : next === 'site-booking'
+          ? '#/booking'
+          : '#/';
     if (window.location.hash !== nextHash) {
       window.history.replaceState(null, '', nextHash);
     }
@@ -114,7 +154,11 @@ function ErpShell() {
   };
 
   useEffect(() => {
-    const onHashChange = () => setSurface(readInitialSurface());
+    const onHashChange = () => {
+      const r = parseRoute();
+      setSurface(r.surface);
+      if (r.module) setActive(r.module);
+    };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
@@ -131,6 +175,10 @@ function ErpShell() {
     if (mod !== 'booking') setBookingPrefill({});
     setActive(mod);
     setMobileNavOpen(false);
+    const nextHash = mod === 'dashboard' ? '#/erp' : `#/erp/${mod}`;
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
     window.scrollTo({ top: 0 });
   };
 

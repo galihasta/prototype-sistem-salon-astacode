@@ -61,8 +61,8 @@ const PORTFOLIO_ITEMS: PortfolioItem[] = [
     id: 'pf-2',
     cat: 'nail',
     tag: 'Nail Art',
-    title: 'Pearl Pink Almond Extension',
-    caption: 'Sentuhan shimmer mutiara lembut di atas base blush transparan.',
+    title: 'Pearl Almond Extension',
+    caption: 'Pemasangan rapi dengan finishing kilau lembut dan ketahanan maksimal.',
     image: sherenNailPearlImg,
     serviceId: 'svc-manicure',
   },
@@ -78,9 +78,9 @@ const PORTFOLIO_ITEMS: PortfolioItem[] = [
   {
     id: 'pf-4',
     cat: 'studio',
-    tag: 'Studio Pink',
-    title: 'Ruang Cermin Lengkung Khas Sheren',
-    caption: 'Dinding panel molding pink klasik dengan meja marmer & rangka emas.',
+    tag: 'Ruang Utama',
+    title: 'Meja Perawatan & Styling Terpadu',
+    caption: 'Tata ruang lega dengan pencahayaan optimal untuk hasil pengerjaan lebih presisi.',
     image: sherenHeroImg,
     serviceId: 'svc-manicure',
   },
@@ -98,7 +98,7 @@ const PORTFOLIO_ITEMS: PortfolioItem[] = [
     cat: 'studio',
     tag: 'Foot Spa',
     title: 'Corner Pedicure & Relaksasi Kaki',
-    caption: 'Kursi santai dengan footbath kayu hangat di sudut dinding pink.',
+    caption: 'Perawatan kaki menyeluruh dengan rendam hangat, kursi ergonomis, dan sanitasi rutin.',
     image: sherenPedicureImg,
     serviceId: 'svc-pedicure',
   },
@@ -115,8 +115,8 @@ const PORTFOLIO_ITEMS: PortfolioItem[] = [
     id: 'pf-8',
     cat: 'studio',
     tag: 'Gedung Utama',
-    title: 'Fasad Gedung Pink Jl. Uray Bawadi',
-    caption: 'Mudah dikenali di depan Pondok Pak Nur, Sungai Bangkong, Pontianak.',
+    title: 'Studio Utama Jl. Uray Bawadi',
+    caption: 'Lokasi strategis di depan Pondok Pak Nur, Sungai Bangkong, Pontianak.',
     image: sherenExteriorImg,
     serviceId: 'svc-hairspa',
   },
@@ -143,8 +143,8 @@ const HOW_IT_WORKS = [
   },
   {
     step: '03',
-    title: 'Datang ke studio pink kami',
-    desc: 'Tiba tanpa antre panjang di Jl. Uray Bawadi No. 41 dan nikmati sesi perawatan.',
+    title: 'Datang & nikmati perawatan',
+    desc: 'Tiba tepat waktu di Jl. Uray Bawadi No. 41 tanpa antre panjang bersama terapis pilihan.',
     icon: HeartHandshake,
   },
 ];
@@ -253,7 +253,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
 
           <nav className="hidden items-center gap-6 text-xs font-medium text-[#6B4355] lg:flex">
             <a href="#sheren-gedung" className="transition-colors hover:text-[#A8295C] whitespace-nowrap">
-              Gedung Pink
+              Fasilitas
             </a>
             <a href="#sheren-portofolio" className="transition-colors hover:text-[#A8295C] whitespace-nowrap">
               Portofolio IG
@@ -307,7 +307,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
         {mobileMenuOpen && (
           <div className="salon-panel-fade border-t border-[#F2D5DF] bg-[#FFF7F9] px-6 py-4 lg:hidden">
             <div className="flex flex-col gap-3 text-sm font-medium text-[#5A2D41]">
-              <a href="#sheren-gedung" onClick={() => setMobileMenuOpen(false)}>Gedung Pink</a>
+              <a href="#sheren-gedung" onClick={() => setMobileMenuOpen(false)}>Fasilitas</a>
               <a href="#sheren-portofolio" onClick={() => setMobileMenuOpen(false)}>Portofolio IG</a>
               <a href="#sheren-layanan" onClick={() => setMobileMenuOpen(false)}>Daftar Harga</a>
               <a href="#sheren-membership" onClick={() => setMobileMenuOpen(false)}>Member VIP</a>
@@ -344,7 +344,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                 className="salon-enter-delay-1 mt-5 text-4xl font-semibold leading-[1.06] tracking-tight text-[#4A142D] sm:text-5xl lg:text-[56px] [text-wrap:balance]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Treatment lengkap gak pake mahal, di studio pink favorit Pontianak.
+                Treatment lengkap gak pake mahal, dengan standar higienis &amp; hasil rapi.
               </h1>
 
               <p className="salon-enter-delay-2 mt-5 max-w-lg text-sm leading-relaxed text-[#644151]">
@@ -407,7 +407,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
               <div className="relative aspect-[4/3.8] w-full overflow-hidden rounded-3xl border-4 border-white bg-[#F5D6E0] shadow-[0_24px_60px_rgba(168,41,92,0.16)]">
                 <img
                   src={sherenHeroImg}
-                  alt="Interior pink khas Sheren Beautycentre dengan panel dinding molding putih dan cermin lengkung"
+                  alt="Suasana ruang perawatan Sheren Beautycentre yang bersih, terang, dan nyaman"
                   className="salon-kenburns h-full w-full object-cover"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#4A142D]/35 via-transparent to-transparent" />
@@ -476,12 +476,12 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
       <section id="sheren-gedung" className="mx-auto max-w-6xl px-6 py-20">
         <div className="salon-reveal flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl">
-            <p className="text-xs font-semibold text-[#A8295C]">Gedung &amp; Suasana Studio</p>
+            <p className="text-xs font-semibold text-[#A8295C]">Fasilitas &amp; Standar Layanan</p>
             <h2
               className="mt-2 text-3xl font-semibold leading-tight text-[#4A142D] sm:text-4xl [text-wrap:balance]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              Gedung pink ikonik yang mudah dikenali &amp; nyaman dari luar hingga dalam
+              Dirancang untuk kenyamanan, kebersihan, dan hasil perawatan terbaik
             </h2>
           </div>
           <a
@@ -500,7 +500,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
           <div className="aspect-[16/8.2] w-full overflow-hidden">
             <img
               src={sherenExteriorImg}
-              alt="Fasad gedung warna pink Sheren Beautycentre dengan jendela lengkung putih"
+              alt="Tampak depan studio Sheren Beautycentre Pontianak yang bersih dan mudah diakses"
               className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
             />
           </div>
@@ -512,7 +512,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
             {
               img: sherenEyelashImg,
               title: 'Eyelash & Brow Suite',
-              desc: 'Area privat dinding panel pink dengan recliner empuk dan peralatan tersterilisasi.',
+              desc: 'Ruang privat tenang dengan recliner ergonomis, pengerjaan teliti, dan alat tersterilisasi.',
               svc: 'svc-facial',
             },
             {
@@ -935,7 +935,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                 className="mt-2 text-3xl font-semibold text-[#4A142D] sm:text-4xl"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Kunjungi gedung pink Sheren Beautycentre
+                Kunjungi studio Sheren Beautycentre
               </h2>
             </div>
             {primaryWa && (
