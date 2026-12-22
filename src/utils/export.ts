@@ -1,0 +1,82 @@
+import * as XLSX from 'xlsx';
+
+export function exportToExcel(
+  filename: string,
+  sheetName: string,
+  rows: Record<string, string | number | boolean | null | undefined>[],
+  extraSheets?: {
+    name: string;
+    rows: Record<string, string | number | boolean | null | undefined>[];
+  }[],
+) {
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'Tidak ada data' }]);
+  XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+  if (extraSheets) {
+    extraSheets.forEach((s) => {
+      const ews = XLSX.utils.json_to_sheet(
+        s.rows.length ? s.rows : [{ Info: 'Tidak ada data' }],
+      );
+      XLSX.utils.book_append_sheet(wb, ews, s.name.slice(0, 31));
+    });
+  }
+  const safeName = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
+  XLSX.writeFile(wb, safeName);
+}
+
+export function formatIDR(amount: number): string {
+  const neg = amount < 0;
+  const formatted = new Intl.NumberFormat('id-ID').format(Math.abs(Math.round(amount)));
+  return `${neg ? '-' : ''}Rp ${formatted}`;
+}
+
+export function formatNum(amount: number): string {
+  return new Intl.NumberFormat('id-ID').format(Math.round(amount));
+}
+
+export function formatMinToTime(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `${String(h).padStart(2, '0')}.${String(m).padStart(2, '0')}`;
+}
+
+export function formatDateID(isoDate: string): string {
+  if (!isoDate) return '-';
+  const parts = isoDate.slice(0, 10).split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  return `${parts[2]} ${months[(parts[1] - 1) % 12]} ${parts[0]}`;
+}
+
+export function formatDateTimeID(iso: string): string {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const datePart = formatDateID(iso.slice(0, 10));
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${datePart}, ${hh}.${mm}`;
+}
+
+export function digitsOnly(str: string): string {
+  return (str || '').replace(/\D/g, '');
+}
+
+export function genId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export const TODAY_ISO = '2026-12-22';

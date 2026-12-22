@@ -1,0 +1,299 @@
+import { useState } from 'react';
+import {
+  LayoutDashboard,
+  CalendarClock,
+  Users,
+  Globe,
+  BookmarkCheck,
+  KanbanSquare,
+  Award,
+  BookOpen,
+  Settings,
+  Menu,
+  X,
+  ShieldAlert,
+  UserCheck,
+} from 'lucide-react';
+import { ErpProvider, useErpStore } from './store/useErpStore';
+import type { ModuleKey } from './types/erp';
+import { DashboardView } from './components/DashboardView';
+import { ReservasiView } from './components/ReservasiView';
+import { MemberView } from './components/MemberView';
+import { PortalView } from './components/PortalView';
+import { BookingView } from './components/BookingView';
+import { TugasView } from './components/TugasView';
+import { KpiView } from './components/KpiView';
+import { AkuntansiView } from './components/AkuntansiView';
+import { MasterDataView } from './components/MasterDataView';
+
+interface NavGroup {
+  title: string;
+  items: { key: ModuleKey; label: string; icon: typeof LayoutDashboard }[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    title: 'Ringkasan',
+    items: [{ key: 'dashboard', label: 'Dashboard cabang', icon: LayoutDashboard }],
+  },
+  {
+    title: 'Reservasi & Portal',
+    items: [
+      { key: 'reservasi', label: 'Papan antrian', icon: CalendarClock },
+      { key: 'member', label: 'Member & laporan', icon: Users },
+      { key: 'portal', label: 'Portal pelanggan', icon: Globe },
+      { key: 'booking', label: 'Booking VIP', icon: BookmarkCheck },
+    ],
+  },
+  {
+    title: 'HRD',
+    items: [
+      { key: 'tugas', label: 'Tugas Kanban', icon: KanbanSquare },
+      { key: 'kpi', label: 'KPI & recap harian', icon: Award },
+    ],
+  },
+  {
+    title: 'Keuangan',
+    items: [{ key: 'akuntansi', label: 'Akuntansi', icon: BookOpen }],
+  },
+  {
+    title: 'Sistem',
+    items: [{ key: 'master', label: 'Master data & akses', icon: Settings }],
+  },
+];
+
+const MODULE_LABELS: Record<ModuleKey, string> = {
+  dashboard: 'Dashboard cabang',
+  reservasi: 'Papan antrian',
+  member: 'Member & laporan',
+  portal: 'Portal pelanggan',
+  booking: 'Booking VIP',
+  tugas: 'Tugas Kanban',
+  kpi: 'KPI & recap harian',
+  akuntansi: 'Akuntansi',
+  master: 'Master data & akses',
+};
+
+function ErpShell() {
+  const {
+    db,
+    currentUserId,
+    setCurrentUserId,
+    getAccess,
+    setBookingPrefill,
+    toast,
+  } = useErpStore();
+
+  const [active, setActive] = useState<ModuleKey>('dashboard');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const currentUser = db.users.find((u) => u.id === currentUserId) || db.users[0];
+  const currentRole = db.roles.find((r) => r.id === currentUser?.roleId);
+  const accessLevel = getAccess(active);
+
+  const handleNavigate = (mod: ModuleKey) => {
+    if (mod !== 'booking') setBookingPrefill({});
+    setActive(mod);
+    setMobileNavOpen(false);
+    window.scrollTo({ top: 0 });
+  };
+
+  const openBookingWithPrefill = (prefill?: { branchId?: string; serviceId?: string }) => {
+    setBookingPrefill(prefill || {});
+    setActive('booking');
+    window.scrollTo({ top: 0 });
+  };
+
+  return (
+    <div className="flex min-h-screen bg-[#F6F4F5] text-[#221A1F]">
+      {/* Mobile overlay */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/45 lg:hidden no-print"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col bg-[#3A1230] text-[#F3E6EE] transition-transform duration-200 lg:static lg:translate-x-0 no-print ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap">
+            ERP Salon
+          </span>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            className="rounded p-1 text-white/80 hover:bg-white/10 lg:hidden"
+            aria-label="Tutup menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+          {NAV_GROUPS.map((grp) => (
+            <div key={grp.title} className="space-y-1">
+              <div className="px-2.5 text-[11px] font-semibold text-[#C8A8BA]">
+                {grp.title}
+              </div>
+              {grp.items.map((item) => {
+                const Icon = item.icon;
+                const level = getAccess(item.key);
+                const isActive = active === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => handleNavigate(item.key)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors whitespace-nowrap ${
+                      isActive
+                        ? 'bg-[#F7DCE7] text-[#3A1230]'
+                        : level === 'none'
+                          ? 'text-[#A68899] hover:bg-white/5'
+                          : 'text-[#F3E6EE] hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {level === 'none' && (
+                      <span className="text-[10px] font-normal opacity-80">Terkunci</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        {/* Active session / Role switcher */}
+        <div className="border-t border-white/10 p-3 space-y-2">
+          <div className="flex items-center gap-1.5 px-1 text-[11px] font-medium text-[#D6BAC9]">
+            <UserCheck className="h-3.5 w-3.5" />
+            <span>Simulasi login staf (RBAC)</span>
+          </div>
+          <select
+            aria-label="Pilih akun staf aktif"
+            value={currentUserId}
+            onChange={(e) => setCurrentUserId(e.target.value)}
+            className="h-9 w-full rounded-lg border border-white/20 bg-[#2C0C24] px-2.5 text-xs font-semibold text-white focus:border-[#F29AB8] focus:outline-none"
+          >
+            {db.users.map((u) => {
+              const r = db.roles.find((x) => x.id === u.roleId)?.name || '';
+              return (
+                <option key={u.id} value={u.id}>
+                  {u.name} — {r}
+                </option>
+              );
+            })}
+          </select>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-[#E4DEE1] bg-white px-4 lg:px-6 no-print">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="rounded-md border border-[#E4DEE1] p-1.5 text-[#221A1F] lg:hidden"
+              aria-label="Buka menu"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="truncate text-sm">
+              <span className="text-[#6B5F66]">ERP Salon</span>
+              <span className="mx-2 text-[#CFC6CB]">/</span>
+              <span className="font-bold text-[#221A1F]">{MODULE_LABELS[active]}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0 text-xs">
+            <span className="hidden text-[#6B5F66] sm:inline">
+              {currentUser?.name} · {currentRole?.name} ·{' '}
+              <span className="font-semibold text-[#221A1F]">
+                {accessLevel === 'full'
+                  ? 'Akses penuh'
+                  : accessLevel === 'view'
+                    ? 'Hanya lihat'
+                    : 'Dibatasi'}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => handleNavigate('portal')}
+              className="rounded-lg border border-[#CFC6CB] bg-white px-3 py-1.5 text-xs font-semibold text-[#221A1F] hover:border-[#A81E55] whitespace-nowrap shrink-0"
+            >
+              Portal pelanggan
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 lg:p-6 print-full">
+          {accessLevel === 'none' ? (
+            <div className="mx-auto mt-12 max-w-md rounded-2xl border border-[#E4DEE1] bg-white p-8 text-center">
+              <ShieldAlert className="mx-auto h-10 w-10 text-[#9A1F18]" />
+              <h2 className="mt-3 text-lg font-bold text-[#221A1F]">Akses menu dibatasi</h2>
+              <p className="mt-2 text-xs leading-relaxed text-[#6B5F66]">
+                Akun <strong>{currentUser?.name}</strong> ({currentRole?.name}) tidak memiliki
+                izin membuka modul <strong>{MODULE_LABELS[active]}</strong>. Ganti akun staf di
+                bagian kiri bawah atau sesuaikan matriks hak akses melalui akun Owner.
+              </p>
+              <button
+                type="button"
+                onClick={() => setCurrentUserId('usr-1')}
+                className="mt-5 rounded-lg bg-[#A81E55] px-4 py-2 text-xs font-semibold text-white hover:bg-[#8C1746]"
+              >
+                Kembali ke akun Owner
+              </button>
+            </div>
+          ) : (
+            <>
+              {active === 'dashboard' && <DashboardView onNavigate={handleNavigate} />}
+              {active === 'reservasi' && <ReservasiView />}
+              {active === 'member' && <MemberView />}
+              {active === 'portal' && <PortalView onOpenBooking={openBookingWithPrefill} />}
+              {active === 'booking' && (
+                <BookingView onDoneGoQueue={() => handleNavigate('reservasi')} />
+              )}
+              {active === 'tugas' && <TugasView />}
+              {active === 'kpi' && <KpiView />}
+              {active === 'akuntansi' && <AkuntansiView />}
+              {active === 'master' && <MasterDataView />}
+            </>
+          )}
+        </main>
+      </div>
+
+      {/* Toast notification */}
+      {toast && (
+        <div
+          className={`fixed right-4 bottom-4 z-50 rounded-lg px-4 py-2.5 text-xs font-semibold text-white shadow-sm no-print ${
+            toast.type === 'err'
+              ? 'bg-[#9A1F18]'
+              : toast.type === 'warn'
+                ? 'bg-[#8C5300]'
+                : 'bg-[#3A1230]'
+          }`}
+          role="status"
+        >
+          {toast.text}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErpProvider>
+      <ErpShell />
+    </ErpProvider>
+  );
+}

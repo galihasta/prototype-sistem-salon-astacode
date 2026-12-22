@@ -1,0 +1,6 @@
+{
+  "name": "ERP Salon",
+  "description": "Prototipe sistem ERP manajemen salon multi-cabang lengkap dengan portal pelanggan, reservasi VIP, HRD Kanban & KPI, akuntansi dinamis, RBAC, audit log, dan database lokal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
