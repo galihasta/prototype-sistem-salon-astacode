@@ -98,6 +98,10 @@ function parseRoute(): { surface: AppSurface; module?: ModuleKey } {
   const hash = window.location.hash.toLowerCase();
   const path = window.location.pathname.toLowerCase();
 
+  if (hash.startsWith('#/website') || hash.startsWith('#/sheren') || hash.startsWith('#/umum')) {
+    return { surface: 'site' };
+  }
+  if (hash.startsWith('#/booking')) return { surface: 'site-booking' };
   if (hash.startsWith('#/erp')) {
     const seg = hash.replace(/^#\/erp\/?/, '').split(/[/?]/)[0] as ModuleKey;
     return {
@@ -105,9 +109,11 @@ function parseRoute(): { surface: AppSurface; module?: ModuleKey } {
       module: VALID_ERP_MODULES.includes(seg) ? seg : 'dashboard',
     };
   }
-  if (hash.startsWith('#/booking')) return { surface: 'site-booking' };
-  if (hash === '#/' || hash === '#') return { surface: 'site' };
 
+  if (path.startsWith('/website') || path.startsWith('/sheren') || path.startsWith('/umum')) {
+    return { surface: 'site' };
+  }
+  if (path.startsWith('/booking')) return { surface: 'site-booking' };
   if (path.startsWith('/erp')) {
     const seg = path.replace(/^\/erp\/?/, '').split(/[/?]/)[0] as ModuleKey;
     return {
@@ -115,8 +121,9 @@ function parseRoute(): { surface: AppSurface; module?: ModuleKey } {
       module: VALID_ERP_MODULES.includes(seg) ? seg : 'dashboard',
     };
   }
-  if (path.startsWith('/booking')) return { surface: 'site-booking' };
-  return { surface: 'site' };
+
+  // Akses utama (/) langsung ke Dashboard Staf (ERP)
+  return { surface: 'erp', module: 'dashboard' };
 }
 
 function ErpShell() {
@@ -140,13 +147,13 @@ function ErpShell() {
     if (nextModule) setActive(nextModule);
     setMobileNavOpen(false);
     const nextHash =
-      next === 'erp'
-        ? targetMod === 'dashboard'
-          ? '#/erp'
-          : `#/erp/${targetMod}`
+      next === 'site'
+        ? '#/website'
         : next === 'site-booking'
           ? '#/booking'
-          : '#/';
+          : targetMod === 'dashboard'
+            ? '#/erp'
+            : `#/erp/${targetMod}`;
     if (window.location.hash !== nextHash) {
       window.history.replaceState(null, '', nextHash);
     }
