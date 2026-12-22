@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import { useErpStore } from '../store/useErpStore';
 import type { ModuleKey, ReservationStatus } from '../types/erp';
-import { formatDateID, formatIDR, formatMinToTime, TODAY_ISO } from '../utils/export';
+import {
+  formatDateID,
+  formatIDR,
+  formatMinToTime,
+  formatPeriodLabel,
+  PERIOD_OPTIONS,
+  TODAY_ISO,
+} from '../utils/export';
 import { computeTeamKpiRows } from '../utils/kpi';
 
 interface DashboardViewProps {
@@ -43,6 +50,7 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
   const [branchFilter, setBranchFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>(TODAY_ISO);
   const [kpiPeriod, setKpiPeriod] = useState<string>('2026-12');
+  const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
 
   // KPI matrix filters
   const [kpiSearch, setKpiSearch] = useState('');
@@ -160,10 +168,14 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
     const scopeManual = db.manualRecaps.filter(
       (m) => branchFilter === 'all' || m.branchId === branchFilter,
     );
-    const monthSet = new Set<string>(['2026-10', '2026-11', '2026-12']);
-    scopeRes.forEach((r) => monthSet.add(r.date.slice(0, 7)));
-    scopeManual.forEach((m) => monthSet.add(m.date.slice(0, 7)));
-    const months = [...monthSet].sort();
+    const anchorYm =
+      /^\d{4}-\d{2}$/.test(kpiPeriod) ? kpiPeriod : TODAY_ISO.slice(0, 7);
+    const [anchorY, anchorM] = anchorYm.split('-').map(Number);
+    const months: string[] = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(anchorY, anchorM - 1 - i, 1);
+      months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    }
 
     const shortMonth = (ym: string) => {
       const [y, m] = ym.split('-').map(Number);
@@ -184,7 +196,10 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
       return { ym, label: shortMonth(ym), totalBooked, totalDone, achievePct, estRevenue };
     });
 
-    const maxVal = Math.max(1, ...series.map((s) => Math.max(s.totalBooked, s.totalDone)));
+    const rawMax = Math.max(1, ...series.map((s) => Math.max(s.totalBooked, s.totalDone)));
+    const maxVal = Math.max(10, Math.ceil(rawMax / 5) * 5);
+    const peakBooked = Math.max(0, ...series.map((s) => s.totalBooked));
+    const peakYm = peakBooked > 0 ? series.find((s) => s.totalBooked === peakBooked)?.ym || null : null;
 
     // Category breakdown for selected kpiPeriod
     const catRes = scopeRes.filter(
@@ -199,14 +214,17 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
           db.services.filter((s) => s.categoryId === c.id).map((s) => s.id),
         );
         const total = catRes.filter((r) => svcIds.has(r.serviceId)).length;
-        const done = catRes.filter(
+        const doneRows = catRes.filter(
           (r) => svcIds.has(r.serviceId) && r.status === 'selesai',
-        ).length;
+        );
+        const done = doneRows.length;
+        const revenue = doneRows.reduce((s, r) => s + r.price, 0);
         return {
           id: c.id,
           name: c.name,
           total,
           done,
+          revenue,
           pct: total > 0 ? Math.round((done / total) * 100) : 0,
         };
       });
@@ -217,7 +235,7 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
     const overallPct =
       totalAllBooked > 0 ? Math.round((totalAllDone / totalAllBooked) * 100) : 0;
 
-    return { series, maxVal, catCounts, maxCatTotal, totalAllBooked, totalAllDone, overallPct };
+    return { series, maxVal, peakYm, catCounts, maxCatTotal, totalAllBooked, totalAllDone, overallPct };
   }, [db, branchFilter, kpiPeriod]);
 
   // --- Shared KPI & Team Matrix Metrics ---
@@ -449,12 +467,7 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
     branchFilter === 'all'
       ? 'Semua cabang'
       : `Cabang ${db.branches.find((b) => b.id === branchFilter)?.name || ''}`;
-  const periodLabel =
-    kpiPeriod === '2026-12'
-      ? 'Desember 2026'
-      : kpiPeriod === '2026-11'
-        ? 'November 2026'
-        : 'Semua periode';
+  const periodLabel = formatPeriodLabel(kpiPeriod);
 
   return (
     <div className="space-y-6">
@@ -510,8 +523,11 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
             onChange={(e) => setKpiPeriod(e.target.value)}
             className="h-9 rounded-lg border border-[#CFC6CB] bg-white px-3 text-xs font-medium text-[#221A1F] focus:border-[#A81E55] focus:outline-none"
           >
-            <option value="2026-12">KPI Des 2026</option>
-            <option value="2026-11">KPI Nov 2026</option>
+            {PERIOD_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                KPI {opt.shortLabel}
+              </option>
+            ))}
             <option value="all">Semua periode</option>
           </select>
         </div>
@@ -622,152 +638,265 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F2EEF0] pb-4">
               <div>
                 <h2 className="text-base font-bold text-[#221A1F]">
-                  Monitor pencapaian layanan per bulan
+                  Monitor pencapaian layanan (6 bulan berjalan)
                 </h2>
                 <p className="mt-0.5 text-xs text-[#6B5F66]">
-                  Perbandingan total layanan masuk vs realisasi selesai (papan antrian + recap manual)
+                  Perbandingan jadwal masuk vs layanan selesai · klik bulan untuk melihat detail kategori &amp; KPI
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-4 text-xs">
-                <span className="inline-flex items-center gap-1.5 text-[#5C4F56]">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-[#E5D3DC]" />
-                  Terjadwal / masuk
+              <div className="flex flex-wrap items-center gap-4 text-[11px]">
+                <span className="inline-flex items-center gap-1.5 text-[#6B5F66]">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[#E6DCE1]" />
+                  Terjadwal
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[#221A1F] font-semibold">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-[#A81E55]" />
-                  Selesai realisasi
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#221A1F]">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[#3A1230]" />
+                  Selesai
                 </span>
-                <span className="font-mono font-bold tabular-nums text-[#0B574A]">
-                  {monthlyServiceData.overallPct}% tercapai ({monthlyServiceData.totalAllDone}/{monthlyServiceData.totalAllBooked})
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#A81E55]">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-[#A81E55]" />
+                  Bulan aktif
                 </span>
               </div>
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Grouped Monthly Columns */}
-              <div className="lg:col-span-7">
-                <div className="flex h-52 items-end gap-5 border-b border-[#E4DEE1] px-2 pb-2">
-                  {monthlyServiceData.series.map((m) => {
-                    const bookedH = m.totalBooked
-                      ? Math.max(12, Math.round((m.totalBooked / monthlyServiceData.maxVal) * 100))
-                      : 3;
-                    const doneH = m.totalDone
-                      ? Math.max(12, Math.round((m.totalDone / monthlyServiceData.maxVal) * 100))
-                      : 3;
-                    const isSelectedMonth = m.ym === kpiPeriod;
-                    return (
-                      <div
-                        key={m.ym}
-                        className="flex h-full flex-1 flex-col items-center justify-end gap-2"
-                      >
-                        <div className="text-center">
+            {(() => {
+              const focusMonth =
+                monthlyServiceData.series.find((s) => s.ym === hoveredMonth) ||
+                monthlyServiceData.series.find((s) => s.ym === kpiPeriod) ||
+                monthlyServiceData.series[monthlyServiceData.series.length - 1];
+              const catPalette = [
+                { solid: '#A81E55', track: '#F4E5EC' },
+                { solid: '#3A1230', track: '#EAE1E6' },
+                { solid: '#7A5468', track: '#EEE8EB' },
+                { solid: '#B28A9E', track: '#F2ECEF' },
+              ];
+              return (
+                <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  {/* Clean Paired Enterprise Columns */}
+                  <div className="lg:col-span-7">
+                    {/* Single Quiet Executive Summary Strip */}
+                    {focusMonth && (
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F0E9EC] bg-[#FAF8F9] px-3.5 py-2 text-xs">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-[#221A1F]">{focusMonth.label}</span>
+                          {focusMonth.ym === monthlyServiceData.peakYm && (
+                            <span className="text-[11px] font-medium text-[#A81E55]">
+                              · Volume tertinggi
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[11px] tabular-nums">
+                          <span className="text-[#6B5F66]">
+                            Masuk <strong className="text-[#221A1F]">{focusMonth.totalBooked}</strong>
+                          </span>
+                          <span className="text-[#6B5F66]">
+                            Selesai <strong className="text-[#221A1F]">{focusMonth.totalDone}</strong>
+                          </span>
+                          <span
+                            className={`font-bold ${
+                              focusMonth.achievePct >= 85 ? 'text-[#0B574A]' : 'text-[#A81E55]'
+                            }`}
+                          >
+                            {focusMonth.achievePct}% tercapai
+                          </span>
+                          <span className="text-[#6B5F66]">
+                            Omzet <strong className="text-[#221A1F]">{formatIDR(focusMonth.estRevenue)}</strong>
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex gap-2">
+                      {/* Clean Y-axis ticks */}
+                      <div className="flex h-52 w-7 flex-col justify-between text-right font-mono text-[10px] tabular-nums text-[#8A7D84]">
+                        <span>{monthlyServiceData.maxVal}</span>
+                        <span>{Math.round(monthlyServiceData.maxVal * 0.5)}</span>
+                        <span>0</span>
+                      </div>
+
+                      <div className="relative flex-1">
+                        {/* Subtle Horizontal Gridlines */}
+                        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                          <div className="w-full border-b border-dashed border-[#EFE9EC]" />
+                          <div className="w-full border-b border-dashed border-[#EFE9EC]" />
+                          <div className="w-full border-b border-[#CFC6CB]" />
+                        </div>
+
+                        {/* Bar columns */}
+                        <div className="relative flex h-52 items-end gap-3 px-1 sm:gap-5">
+                          {monthlyServiceData.series.map((m) => {
+                            const bookedH = m.totalBooked
+                              ? Math.max(8, Math.round((m.totalBooked / monthlyServiceData.maxVal) * 90))
+                              : 2;
+                            const doneH = m.totalDone
+                              ? Math.max(8, Math.round((m.totalDone / monthlyServiceData.maxVal) * 90))
+                              : 2;
+                            const isSelectedMonth = m.ym === kpiPeriod;
+
+                            return (
+                              <button
+                                key={m.ym}
+                                type="button"
+                                onMouseEnter={() => setHoveredMonth(m.ym)}
+                                onMouseLeave={() => setHoveredMonth(null)}
+                                onClick={() => setKpiPeriod(m.ym)}
+                                className={`group relative flex h-full flex-1 flex-col items-center justify-end rounded-t-md px-1 transition-colors ${
+                                  isSelectedMonth
+                                    ? 'bg-[#A81E55]/[0.04]'
+                                    : 'hover:bg-[#3A1230]/[0.025]'
+                                }`}
+                                title={`${m.label}: ${m.totalDone} dari ${m.totalBooked} selesai (${m.achievePct}%)`}
+                              >
+                                <div className="flex h-full w-full max-w-[68px] items-end justify-center gap-1.5">
+                                  <div
+                                    className="w-1/2 rounded-t-sm transition-opacity group-hover:opacity-90"
+                                    style={{
+                                      height: `${bookedH}%`,
+                                      backgroundColor: isSelectedMonth ? '#E2C9D6' : '#EAE0E5',
+                                    }}
+                                  />
+                                  <div
+                                    className="relative w-1/2 rounded-t-sm transition-opacity group-hover:opacity-90"
+                                    style={{
+                                      height: `${doneH}%`,
+                                      backgroundColor:
+                                        m.totalDone === 0
+                                          ? '#F2EEF0'
+                                          : isSelectedMonth
+                                            ? '#A81E55'
+                                            : '#3A1230',
+                                    }}
+                                  >
+                                    {m.totalDone > 0 && (
+                                      <span
+                                        className={`absolute -top-4 left-1/2 -translate-x-1/2 font-mono text-[10px] font-semibold tabular-nums ${
+                                          isSelectedMonth ? 'text-[#A81E55]' : 'text-[#4A3F45]'
+                                        }`}
+                                      >
+                                        {m.totalDone}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* X-axis Month Labels + Calm % Realisasi */}
+                    <div className="mt-2.5 flex gap-3 pl-9 pr-1 sm:gap-5">
+                      {monthlyServiceData.series.map((m) => (
+                        <button
+                          key={`lbl-${m.ym}`}
+                          type="button"
+                          onClick={() => setKpiPeriod(m.ym)}
+                          className="flex-1 text-center"
+                        >
                           <div
-                            className={`font-mono text-xs font-bold tabular-nums ${
+                            className={`text-xs ${
+                              m.ym === kpiPeriod
+                                ? 'font-bold text-[#A81E55]'
+                                : 'font-medium text-[#5C4F56]'
+                            }`}
+                          >
+                            {m.label}
+                          </div>
+                          <div
+                            className={`mt-0.5 font-mono text-[10px] tabular-nums ${
                               m.totalBooked === 0
                                 ? 'text-[#A69AA0]'
-                                : m.achievePct >= 80
-                                  ? 'text-[#0B574A]'
-                                  : m.achievePct >= 50
-                                    ? 'text-[#1B4B91]'
-                                    : 'text-[#8C5300]'
+                                : m.achievePct >= 85
+                                  ? 'font-semibold text-[#0B574A]'
+                                  : m.achievePct >= 70
+                                    ? 'text-[#6B5F66]'
+                                    : 'font-semibold text-[#8C5300]'
                             }`}
                           >
                             {m.totalBooked > 0 ? `${m.achievePct}%` : '-'}
                           </div>
-                          <div className="font-mono text-[10px] tabular-nums text-[#7D7178]">
-                            {m.totalDone}/{m.totalBooked}
-                          </div>
-                        </div>
-                        <div className="flex w-full max-w-[96px] flex-1 items-end justify-center gap-2">
-                          <div
-                            className={`w-1/2 rounded-t-md transition-colors ${
-                              isSelectedMonth ? 'bg-[#DFC5D2]' : 'bg-[#EAE0E5]'
-                            }`}
-                            style={{ height: `${bookedH}%` }}
-                            title={`${m.label}: ${m.totalBooked} layanan terjadwal`}
-                          />
-                          <div
-                            className={`w-1/2 rounded-t-md transition-colors ${
-                              m.totalDone === 0
-                                ? 'bg-[#F2EEF0]'
-                                : isSelectedMonth
-                                  ? 'bg-[#A81E55]'
-                                  : 'bg-[#3A1230]'
-                            }`}
-                            style={{ height: `${doneH}%` }}
-                            title={`${m.label}: ${m.totalDone} layanan selesai`}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="mt-2.5 flex gap-5 px-2">
-                  {monthlyServiceData.series.map((m) => (
-                    <div
-                      key={m.ym}
-                      className={`flex-1 text-center text-xs ${
-                        m.ym === kpiPeriod
-                          ? 'font-bold text-[#A81E55]'
-                          : 'font-medium text-[#6B5F66]'
-                      }`}
-                    >
-                      {m.label}
+                        </button>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
 
-              {/* Category Achievement Bars */}
-              <div className="flex flex-col justify-between lg:col-span-5 lg:border-l lg:border-[#F2EEF0] lg:pl-6">
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-xs font-bold text-[#221A1F]">
-                      Pencapaian per kategori ({periodLabel})
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('reservasi')}
-                      className="text-[11px] font-semibold text-[#A81E55] hover:underline whitespace-nowrap"
-                    >
-                      Lihat rincian
-                    </button>
-                  </div>
-                  <div className="mt-4 space-y-4">
-                    {monthlyServiceData.catCounts.map((c) => {
-                      const shareWidth = c.total
-                        ? Math.max(6, Math.round((c.total / monthlyServiceData.maxCatTotal) * 100))
-                        : 0;
-                      const doneWidth = c.total ? Math.round((c.done / c.total) * 100) : 0;
-                      return (
-                        <div key={c.id} className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-[#221A1F]">{c.name}</span>
-                            <span className="font-mono tabular-nums text-[#5C4F56]">
-                              <strong className="text-[#221A1F]">{c.done}</strong>/{c.total} selesai ({c.pct}%)
-                            </span>
-                          </div>
-                          <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#F3EEF0]">
-                            <div
-                              className="h-full rounded-full bg-[#E5D3DC]"
-                              style={{ width: `${shareWidth}%` }}
-                            >
-                              <div
-                                className="h-full rounded-full bg-[#A81E55]"
-                                style={{ width: `${doneWidth}%` }}
-                              />
+                  {/* Right Column: Category Share & Completion */}
+                  <div className="flex flex-col justify-between lg:col-span-5 lg:border-l lg:border-[#F2EEF0] lg:pl-6">
+                    <div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-xs font-bold text-[#221A1F]">
+                          Pencapaian per kategori ({periodLabel})
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('reservasi')}
+                          className="text-[11px] font-semibold text-[#A81E55] hover:underline whitespace-nowrap"
+                        >
+                          Lihat rincian
+                        </button>
+                      </div>
+                      <div className="mt-4 space-y-4">
+                        {monthlyServiceData.catCounts.map((c, idx) => {
+                          const pal = catPalette[idx % catPalette.length];
+                          const shareWidth = c.total
+                            ? Math.max(8, Math.round((c.total / monthlyServiceData.maxCatTotal) * 100))
+                            : 0;
+                          const doneWidth = c.total ? Math.round((c.done / c.total) * 100) : 0;
+                          const allCatTotal = Math.max(
+                            1,
+                            monthlyServiceData.catCounts.reduce((s, x) => s + x.total, 0),
+                          );
+                          return (
+                            <div key={c.id} className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="inline-flex items-center gap-2 font-semibold text-[#221A1F]">
+                                  <span
+                                    className="h-2.5 w-2.5 rounded-xs"
+                                    style={{ backgroundColor: pal.solid }}
+                                  />
+                                  {c.name}
+                                </span>
+                                <span className="font-mono text-[11px] tabular-nums text-[#5C4F56]">
+                                  <strong className="text-[#221A1F]">{c.done}</strong>/{c.total} ({c.pct}%)
+                                </span>
+                              </div>
+                              <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#F4F0F2]">
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{ width: `${shareWidth}%`, backgroundColor: pal.track }}
+                                >
+                                  <div
+                                    className="h-full rounded-full"
+                                    style={{ width: `${doneWidth}%`, backgroundColor: pal.solid }}
+                                  />
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-between text-[10px] text-[#7D7178]">
+                                <span>Porsi {Math.round((c.total / allCatTotal) * 100)}% dari total</span>
+                                <span className="font-mono tabular-nums text-[#5C4F56]">
+                                  {formatIDR(c.revenue)}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="mt-5 flex items-center justify-between border-t border-[#F2EEF0] pt-3 text-xs">
+                      <span className="text-[#6B5F66]">Total 6 bulan berjalan</span>
+                      <span className="font-mono font-bold tabular-nums text-[#221A1F]">
+                        {monthlyServiceData.overallPct}%{' '}
+                        <span className="font-normal text-[#6B5F66]">
+                          ({monthlyServiceData.totalAllDone}/{monthlyServiceData.totalAllBooked})
+                        </span>
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <p className="mt-5 text-[11px] text-[#7D7178]">
-                  Bar gelap menunjukkan porsi layanan yang sudah diselesaikan dari total jadwal kategori pada periode aktif.
-                </p>
-              </div>
-            </div>
+              );
+            })()}
           </section>
 
           {/* GRAFIK 2 (KEDUA): GRAFIK KPI PERFORMA TIM */}
@@ -778,7 +907,7 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
                   Grafik performa &amp; capaian KPI tim
                 </h2>
                 <p className="mt-0.5 text-xs text-[#6B5F66]">
-                  Persentase capaian 4 indikator berbobot Master Data &amp; peringkat seluruh anggota · {periodLabel}
+                  Rata-rata 4 indikator berbobot &amp; skor tiap anggota terhadap target 85% · {periodLabel}
                 </p>
               </div>
               <button
@@ -792,57 +921,51 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Indicator Percentage Bars with 85% Target Marker */}
+              {/* Calm 2-State Indicator Bars (On Track vs Below Target) */}
               <div className="space-y-4 lg:col-span-5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-[#221A1F]">Rata-rata per indikator (%)</span>
-                  <span className="font-mono text-[11px] text-[#7D7178]">Target 85%</span>
+                  <span className="font-mono text-[11px] text-[#7D7178]">Garis target 85%</span>
                 </div>
-                {kpiSummary.indicatorBars.map((ind) => (
-                  <div key={ind.key} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[#3A3035]">
-                        {ind.label}{' '}
-                        <span className="font-normal text-[#7D7178]">({ind.weight}%)</span>
-                      </span>
-                      <span
-                        className={`font-mono font-bold tabular-nums ${
-                          ind.avg >= 90
-                            ? 'text-[#0B574A]'
-                            : ind.avg >= 80
-                              ? 'text-[#1B4B91]'
-                              : 'text-[#8C5300]'
-                        }`}
-                      >
-                        {ind.avg}%
-                      </span>
+                {kpiSummary.indicatorBars.map((ind) => {
+                  const met = ind.avg >= 85;
+                  return (
+                    <div key={ind.key} className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-[#3A3035]">
+                          {ind.label}{' '}
+                          <span className="font-normal text-[#7D7178]">({ind.weight}%)</span>
+                        </span>
+                        <span
+                          className={`font-mono font-bold tabular-nums ${
+                            met ? 'text-[#0B574A]' : 'text-[#8C5300]'
+                          }`}
+                        >
+                          {ind.avg}%
+                        </span>
+                      </div>
+                      <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#F1ECEE]">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${ind.avg}%`,
+                            backgroundColor: met ? '#0B574A' : '#3A1230',
+                          }}
+                        />
+                        <div
+                          className="pointer-events-none absolute top-0 bottom-0 w-px bg-[#221A1F]/45"
+                          style={{ left: '85%' }}
+                          title="Target 85%"
+                        />
+                      </div>
                     </div>
-                    <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#EFEBED]">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${ind.avg}%`,
-                          backgroundColor:
-                            ind.avg >= 90
-                              ? '#0B574A'
-                              : ind.avg >= 80
-                                ? '#1B4B91'
-                                : '#C87A00',
-                        }}
-                      />
-                      <div
-                        className="pointer-events-none absolute top-0 bottom-0 w-px bg-[#221A1F]/40"
-                        style={{ left: '85%' }}
-                        title="Target 85%"
-                      />
-                    </div>
-                  </div>
-                ))}
-                <div className="flex flex-wrap gap-x-4 gap-y-1 pt-2 text-[11px] font-mono tabular-nums">
+                  );
+                })}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-[#F2EEF0] pt-3 font-mono text-[11px] tabular-nums">
                   <span className="font-semibold text-[#0B574A]">
                     {kpiSummary.topCount} sangat baik (≥90%)
                   </span>
-                  <span className="font-semibold text-[#1B4B91]">
+                  <span className="text-[#5C4F56]">
                     {kpiSummary.goodCount} baik (80–89%)
                   </span>
                   <span className="font-semibold text-[#8C5300]">
@@ -851,12 +974,12 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
                 </div>
               </div>
 
-              {/* Vertical Team KPI Score Chart */}
+              {/* Clean Enterprise Team KPI Column Chart */}
               <div className="lg:col-span-7 lg:border-l lg:border-[#F2EEF0] lg:pl-6">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-[#221A1F]">Skor KPI per anggota tim (%)</span>
                   <span className="font-mono text-[11px] tabular-nums text-[#6B5F66]">
-                    Rata-rata: {kpiSummary.avgScore}%
+                    Rata-rata tim: <strong className="text-[#221A1F]">{kpiSummary.avgScore}%</strong>
                   </span>
                 </div>
                 {kpiSummary.sortedTop.length === 0 ? (
@@ -866,45 +989,55 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
                 ) : (
                   <div className="mt-4 overflow-x-auto">
                     <div className="min-w-[460px]">
-                      <div className="relative flex h-44 items-end gap-2 border-b border-[#E4DEE1] pb-2">
-                        {/* 85% dashed guide line */}
+                      <div className="relative flex h-44 items-end gap-2.5 border-b border-[#CFC6CB]">
                         <div
-                          className="pointer-events-none absolute right-0 left-0 border-t border-dashed border-[#A81E55]/35"
-                          style={{ bottom: '85%' }}
+                          className="pointer-events-none absolute right-0 left-0 border-t border-dashed border-[#EFE9EC]"
+                          style={{ bottom: '50%' }}
                         />
-                        {kpiSummary.sortedTop.map((r) => (
-                          <button
-                            key={r.emp.id}
-                            type="button"
-                            onClick={() => setActiveTab('kpi')}
-                            className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-                            title={`${r.emp.name} (${r.branchName}): ${r.finalScore}% — ${r.grade}`}
-                          >
-                            <span className="font-mono text-[10px] font-semibold tabular-nums text-[#4A3F45] group-hover:text-[#A81E55]">
-                              {r.finalScore}
-                            </span>
-                            <div className="flex w-full max-w-[34px] flex-1 items-end">
-                              <div
-                                className="w-full rounded-t-md transition-opacity group-hover:opacity-85"
-                                style={{
-                                  height: `${Math.max(12, r.finalScore)}%`,
-                                  backgroundColor:
-                                    r.finalScore >= 90
-                                      ? '#0B574A'
-                                      : r.finalScore >= 80
-                                        ? '#1B4B91'
-                                        : '#C87A00',
-                                }}
-                              />
-                            </div>
-                          </button>
-                        ))}
+                        <div
+                          className="pointer-events-none absolute right-0 left-0 z-10 border-t border-dashed border-[#A81E55]/50"
+                          style={{ bottom: '85%' }}
+                        >
+                          <span className="absolute -top-3.5 right-0 font-mono text-[9px] font-semibold text-[#A81E55]">
+                            Target 85
+                          </span>
+                        </div>
+                        {kpiSummary.sortedTop.map((r) => {
+                          const barColor =
+                            r.finalScore >= 90
+                              ? '#0B574A'
+                              : r.finalScore >= 80
+                                ? '#5B3850'
+                                : '#C87A00';
+                          return (
+                            <button
+                              key={r.emp.id}
+                              type="button"
+                              onClick={() => setActiveTab('kpi')}
+                              className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1"
+                              title={`${r.emp.name} (${r.branchName}): ${r.finalScore}% — ${r.grade}`}
+                            >
+                              <span className="font-mono text-[10px] font-semibold tabular-nums text-[#4A3F45] group-hover:text-[#A81E55]">
+                                {r.finalScore}
+                              </span>
+                              <div className="flex w-full max-w-[32px] flex-1 items-end">
+                                <div
+                                  className="w-full rounded-t-sm transition-opacity group-hover:opacity-80"
+                                  style={{
+                                    height: `${Math.max(12, r.finalScore)}%`,
+                                    backgroundColor: barColor,
+                                  }}
+                                />
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <div className="mt-2 flex gap-2">
+                      <div className="mt-2 flex gap-2.5">
                         {kpiSummary.sortedTop.map((r) => (
                           <div
                             key={r.emp.id}
-                            className="flex-1 truncate text-center text-[10px] font-semibold text-[#5C4F56]"
+                            className="flex-1 truncate text-center text-[10px] font-medium text-[#5C4F56]"
                           >
                             {r.emp.name}
                           </div>
@@ -939,45 +1072,86 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
                 </button>
               </div>
 
-              <div className="mt-6 flex h-44 items-end gap-3 border-b border-[#EAE5E7] pb-2">
-                {resMetrics.hours.map((h) => {
-                  const heightPct =
-                    h.count > 0 ? Math.max(14, Math.round((h.count / resMetrics.maxHour) * 100)) : 4;
-                  const busy = h.count / resMetrics.maxHour >= 0.5 && h.count > 0;
-                  return (
-                    <div
-                      key={h.hour}
-                      className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-                    >
-                      <span className="font-mono text-xs font-medium tabular-nums text-[#4A3F45]">
-                        {h.count}
-                      </span>
-                      <div className="flex w-full max-w-[46px] flex-1 items-end">
+              {(() => {
+                const avgHour =
+                  resMetrics.hours.reduce((s, x) => s + x.count, 0) /
+                  Math.max(1, resMetrics.hours.length);
+                const avgLineBottom = Math.round((avgHour / resMetrics.maxHour) * 90);
+
+                return (
+                  <>
+                    <div className="relative mt-6 h-44">
+                      <div
+                        className="pointer-events-none absolute right-0 left-0 border-t border-dashed border-[#EFE9EC]"
+                        style={{ bottom: '50%' }}
+                      />
+                      {avgHour > 0 && (
                         <div
-                          className={`w-full rounded-t-md transition-colors ${
+                          className="pointer-events-none absolute right-0 left-0 z-10 border-t border-dashed border-[#3A1230]/40"
+                          style={{ bottom: `${avgLineBottom}%` }}
+                        >
+                          <span className="absolute -top-3.5 right-0 font-mono text-[9px] font-medium text-[#5C4F56]">
+                            Rata-rata {avgHour.toFixed(1)}/jam
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="relative flex h-full items-end gap-3 border-b border-[#CFC6CB]">
+                        {resMetrics.hours.map((h) => {
+                          const ratio = h.count / resMetrics.maxHour;
+                          const heightPct =
+                            h.count > 0 ? Math.max(12, Math.round(ratio * 90)) : 3;
+                          const isPeak = h.count > 0 && h.count === resMetrics.maxHour;
+                          const barColor =
                             h.count === 0
-                              ? 'bg-[#EFEBED]'
-                              : busy
-                                ? 'bg-[#A81E55]'
-                                : 'bg-[#CFAAB9]'
-                          }`}
-                          style={{ height: `${heightPct}%` }}
-                        />
+                              ? '#EFEBED'
+                              : isPeak
+                                ? '#3A1230'
+                                : ratio >= 0.6
+                                  ? '#A81E55'
+                                  : '#D8B9C7';
+                          return (
+                            <div
+                              key={h.hour}
+                              className="group flex h-full flex-1 flex-col items-center justify-end gap-1"
+                              title={`Pukul ${h.hour}.00: ${h.count} reservasi`}
+                            >
+                              <span
+                                className={`font-mono text-[11px] tabular-nums ${
+                                  isPeak ? 'font-bold text-[#3A1230]' : 'text-[#5C4F56]'
+                                }`}
+                              >
+                                {h.count}
+                              </span>
+                              <div className="flex w-full max-w-[44px] flex-1 items-end">
+                                <div
+                                  className="w-full rounded-t-sm transition-opacity group-hover:opacity-85"
+                                  style={{ height: `${heightPct}%`, backgroundColor: barColor }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-              <div className="mt-2 flex gap-3">
-                {resMetrics.hours.map((h) => (
-                  <div
-                    key={h.hour}
-                    className="flex-1 text-center font-mono text-[11px] tabular-nums text-[#6B5F66]"
-                  >
-                    {h.hour}.00
-                  </div>
-                ))}
-              </div>
+                    <div className="mt-2 flex gap-3">
+                      {resMetrics.hours.map((h) => {
+                        const isPeak = h.count > 0 && h.count === resMetrics.maxHour;
+                        return (
+                          <div
+                            key={h.hour}
+                            className={`flex-1 text-center font-mono text-[11px] tabular-nums ${
+                              isPeak ? 'font-bold text-[#3A1230]' : 'text-[#6B5F66]'
+                            }`}
+                          >
+                            {h.hour}.00
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                );
+              })()}
 
               {/* Compact Status Proportion Bar */}
               <div className="mt-5 space-y-2 border-t border-[#F2EEF0] pt-4">

@@ -1,4 +1,13 @@
-import type { ErpDatabase, ModuleKey, AccessLevel, PermissionMap } from '../types/erp';
+import type {
+  ErpDatabase,
+  ModuleKey,
+  AccessLevel,
+  PermissionMap,
+  Reservation,
+  TaskItem,
+  ManualDailyRecap,
+  KpiSupervisorNote,
+} from '../types/erp';
 
 const ALL_MODULES: ModuleKey[] = [
   'dashboard',
@@ -89,9 +98,311 @@ function buildInitialPermissions(): PermissionMap {
   return perms;
 }
 
+interface GeneratedSixMonthData {
+  reservations: Reservation[];
+  tasks: TaskItem[];
+  manualRecaps: ManualDailyRecap[];
+  kpiNotes: KpiSupervisorNote[];
+}
+
+function generateSixMonthBranchData(): GeneratedSixMonthData {
+  const months: {
+    ym: string;
+    short: string;
+    maxDay: number;
+    dad: { count: number; recaps: number; noShowIndices: number[]; cancelIndices: number[]; catBias: number };
+    cih: { count: number; recaps: number; noShowIndices: number[]; cancelIndices: number[]; catBias: number };
+  }[] = [
+    {
+      ym: '2026-07',
+      short: '2607',
+      maxDay: 27,
+      dad: { count: 14, recaps: 3, noShowIndices: [1, 5, 8, 12], cancelIndices: [4, 11], catBias: 0 },
+      cih: { count: 11, recaps: 2, noShowIndices: [1, 4, 7, 9], cancelIndices: [3], catBias: 1 },
+    },
+    {
+      ym: '2026-08',
+      short: '2608',
+      maxDay: 28,
+      dad: { count: 24, recaps: 5, noShowIndices: [10, 21], cancelIndices: [7], catBias: 5 },
+      cih: { count: 19, recaps: 4, noShowIndices: [9], cancelIndices: [14], catBias: 5 },
+    },
+    {
+      ym: '2026-09',
+      short: '2609',
+      maxDay: 27,
+      dad: { count: 16, recaps: 2, noShowIndices: [2, 6, 10, 12, 14], cancelIndices: [9, 13], catBias: 7 },
+      cih: { count: 15, recaps: 3, noShowIndices: [2, 7, 12], cancelIndices: [5], catBias: 6 },
+    },
+    {
+      ym: '2026-10',
+      short: '2610',
+      maxDay: 28,
+      dad: { count: 21, recaps: 4, noShowIndices: [6, 15], cancelIndices: [12], catBias: 2 },
+      cih: { count: 23, recaps: 5, noShowIndices: [10, 18], cancelIndices: [8, 19], catBias: 3 },
+    },
+    {
+      ym: '2026-11',
+      short: '2611',
+      maxDay: 27,
+      dad: { count: 15, recaps: 3, noShowIndices: [2, 5, 9, 13], cancelIndices: [6], catBias: 3 },
+      cih: { count: 13, recaps: 2, noShowIndices: [1, 6, 9], cancelIndices: [4, 10], catBias: 2 },
+    },
+    {
+      ym: '2026-12',
+      short: '2612',
+      maxDay: 20,
+      dad: { count: 18, recaps: 4, noShowIndices: [8, 16], cancelIndices: [15], catBias: 0 },
+      cih: { count: 19, recaps: 4, noShowIndices: [5, 13, 17], cancelIndices: [11], catBias: 4 },
+    },
+  ];
+
+  const services = [
+    { id: 'svc-hairspa', name: 'Hair spa', duration: 60, prices: { 'cab-dad': 120000, 'cab-cih': 130000 } },
+    { id: 'svc-creambath', name: 'Creambath', duration: 60, prices: { 'cab-dad': 90000, 'cab-cih': 95000 } },
+    { id: 'svc-smoothing', name: 'Smoothing', duration: 120, prices: { 'cab-dad': 350000, 'cab-cih': 375000 } },
+    { id: 'svc-coloring', name: 'Coloring', duration: 90, prices: { 'cab-dad': 250000, 'cab-cih': 265000 } },
+    { id: 'svc-potong', name: 'Potong + blow', duration: 45, prices: { 'cab-dad': 75000, 'cab-cih': 85000 } },
+    { id: 'svc-facial', name: 'Facial', duration: 75, prices: { 'cab-dad': 150000, 'cab-cih': 160000 } },
+    { id: 'svc-totok', name: 'Totok wajah', duration: 45, prices: { 'cab-dad': 85000, 'cab-cih': 90000 } },
+    { id: 'svc-manicure', name: 'Manicure', duration: 45, prices: { 'cab-dad': 70000, 'cab-cih': 75000 } },
+    { id: 'svc-pedicure', name: 'Pedicure', duration: 45, prices: { 'cab-dad': 80000, 'cab-cih': 85000 } },
+  ];
+
+  const branchStaff: Record<'cab-dad' | 'cab-cih', { th: string; emp: string; name: string }[]> = {
+    'cab-dad': [
+      { th: 'th-sari', emp: 'emp-sari', name: 'Sari' },
+      { th: 'th-dewi', emp: 'emp-dewi', name: 'Dewi' },
+      { th: 'th-rina', emp: 'emp-rina', name: 'Rina' },
+      { th: 'th-maya', emp: 'emp-maya', name: 'Maya' },
+      { th: 'th-lia', emp: 'emp-lia', name: 'Lia' },
+      { th: 'th-nita', emp: 'emp-nita', name: 'Nita' },
+    ],
+    'cab-cih': [
+      { th: 'th-tari', emp: 'emp-tari', name: 'Tari' },
+      { th: 'th-wina', emp: 'emp-wina', name: 'Wina' },
+      { th: 'th-gita', emp: 'emp-gita', name: 'Gita' },
+      { th: 'th-ayu', emp: 'emp-ayu', name: 'Ayu' },
+      { th: 'th-nadin', emp: 'emp-nadin', name: 'Nadin' },
+      { th: 'th-putri', emp: 'emp-putri', name: 'Putri' },
+    ],
+  };
+
+  const branchMembers: Record<'cab-dad' | 'cab-cih', { id?: string; name: string; tier: string; phone: string }[]> = {
+    'cab-dad': [
+      { id: 'mem-1', name: 'Ibu Anggun', tier: 'Platinum', phone: '0812-0000-1101' },
+      { id: 'mem-2', name: 'Ibu Ratna', tier: 'Gold', phone: '0812-0000-1102' },
+      { id: 'mem-4', name: 'Ibu Intan', tier: 'Silver', phone: '0812-0000-1104' },
+      { id: 'mem-5', name: 'Ibu Nadia', tier: 'Platinum', phone: '0812-0000-1105' },
+      { id: 'mem-7', name: 'Ibu Vina', tier: 'Silver', phone: '0812-0000-1107' },
+      { id: 'mem-8', name: 'Ibu Dina', tier: 'Gold', phone: '0812-0000-1108' },
+      { id: 'mem-9', name: 'Ibu Rena', tier: 'Platinum', phone: '0812-0000-1109' },
+      { name: 'Sdri. Sinta', tier: 'Non-Member', phone: '0815-2100-4401' },
+      { name: 'Ibu Kartika', tier: 'Non-Member', phone: '0815-2100-4402' },
+    ],
+    'cab-cih': [
+      { id: 'mem-3', name: 'Ibu Wulan', tier: 'Platinum', phone: '0812-0000-1103' },
+      { id: 'mem-6', name: 'Ibu Mira', tier: 'Gold', phone: '0812-0000-1106' },
+      { id: 'mem-10', name: 'Sdri. Laras', tier: 'Gold', phone: '0812-0000-1110' },
+      { name: 'Ibu Maya Puspita', tier: 'Non-Member', phone: '0815-2200-5501' },
+      { name: 'Sdri. Tania', tier: 'Non-Member', phone: '0815-2200-5502' },
+      { name: 'Ibu Desy', tier: 'Non-Member', phone: '0815-2200-5503' },
+    ],
+  };
+
+  const taskTemplates = [
+    { title: 'Sanitasi alat & ruang perawatan', desc: 'Sterilisasi sisir, gunting, handuk hangat, dan meja layanan.', kpi: 'kpi-task' },
+    { title: 'Rekap penggunaan serum & krim', desc: 'Pencatatan gramasi bahan bulanan sesuai kartu stok cabang.', kpi: 'kpi-task' },
+    { title: 'Evaluasi kepuasan pelanggan', desc: 'Rangkum masukan tamu mingguan untuk briefing tim pagi.', kpi: 'kpi-layanan' },
+    { title: 'Briefing ketepatan durasi layanan', desc: 'Pastikan jam mulai dan selesai sesuai estimasi booking.', kpi: 'kpi-waktu' },
+    { title: 'Checklist kehadiran & kerapian shift', desc: 'Cek absensi masuk tepat waktu dan standar seragam cabang.', kpi: 'kpi-hadir' },
+    { title: 'Penataan etalase produk perawatan', desc: 'Rapikan tester dan label promo aktif di area resepsionis.', kpi: 'kpi-layanan' },
+  ];
+
+  const timeSlots = [540, 585, 630, 675, 720, 780, 825, 870, 915, 960, 990];
+  const reservations: Reservation[] = [];
+  const tasks: TaskItem[] = [];
+  const manualRecaps: ManualDailyRecap[] = [];
+  const kpiNotes: KpiSupervisorNote[] = [];
+
+  const branches: ('cab-dad' | 'cab-cih')[] = ['cab-dad', 'cab-cih'];
+
+  months.forEach((m, mIdx) => {
+    branches.forEach((branchId, bIdx) => {
+      const cfg = branchId === 'cab-dad' ? m.dad : m.cih;
+      const staff = branchStaff[branchId];
+      const members = branchMembers[branchId];
+      const count = cfg.count;
+      const prefix = branchId === 'cab-dad' ? 'D' : 'C';
+      const codeBase = (mIdx + 1) * 100 + (bIdx === 0 ? 10 : 50);
+
+      for (let i = 0; i < count; i++) {
+        const dayNum = Math.min(m.maxDay, 2 + Math.floor((i * (m.maxDay - 2)) / Math.max(1, count - 1)));
+        const date = `${m.ym}-${String(dayNum).padStart(2, '0')}`;
+        // Skew category choice per month so category distribution varies visibly across months
+        const svcIdx =
+          i % 3 === 0
+            ? (cfg.catBias + Math.floor(i / 3)) % services.length
+            : (i * 2 + mIdx + bIdx * 3) % services.length;
+        const svc = services[svcIdx];
+        const th = staff[(i + mIdx * 2 + bIdx) % staff.length];
+        const mem = members[(i * 3 + mIdx + bIdx) % members.length];
+        const slot = timeSlots[(i * 3 + mIdx + bIdx * 2) % timeSlots.length];
+        const status: Reservation['status'] = cfg.cancelIndices.includes(i)
+          ? 'batal'
+          : cfg.noShowIndices.includes(i)
+            ? 'tidak_datang'
+            : 'selesai';
+        const startOffset = status === 'selesai' ? ((i + mIdx) % 4 === 0 ? 9 : (i % 3 === 0 ? -2 : 2)) : 0;
+        const durOffset = status === 'selesai' ? ((i + mIdx) % 3 === 0 ? 6 : -2) : 0;
+        const actualStartMin = status === 'selesai' ? slot + startOffset : null;
+        const actualEndMin = status === 'selesai' ? slot + startOffset + svc.duration + durOffset : null;
+        const source: Reservation['source'] = mem.id
+          ? i % 3 === 0
+            ? 'admin'
+            : 'vip_portal'
+          : i % 2 === 0
+            ? 'walkin'
+            : 'admin';
+
+        reservations.push({
+          id: `res-gen-${prefix.toLowerCase()}-${m.short}-${String(i + 1).padStart(2, '0')}`,
+          queueCode: `${prefix}-${codeBase + i}`,
+          date,
+          branchId,
+          memberId: mem.id,
+          customerName: mem.name,
+          tierLabel: mem.tier,
+          phone: mem.phone,
+          serviceId: svc.id,
+          therapistId: th.th,
+          preferredTherapistId: i % 4 === 0 ? null : th.th,
+          scheduledMin: slot,
+          durationMin: svc.duration,
+          price: svc.prices[branchId],
+          status,
+          actualStartMin,
+          actualEndMin,
+          arrivedOrder: (i % 3) + 1,
+          source,
+          notes:
+            status === 'batal'
+              ? 'Dibatalkan pelanggan sebelum jadwal'
+              : status === 'tidak_datang'
+                ? 'Tidak hadir hingga batas toleransi 15 menit'
+                : '',
+        });
+      }
+
+      // Manual walk-in recaps varied per branch per month
+      for (let r = 0; r < cfg.recaps; r++) {
+        const emp = staff[(mIdx + r * 2 + bIdx) % staff.length];
+        const svc = services[(cfg.catBias + r * 2 + bIdx) % services.length];
+        const dayNum = Math.min(m.maxDay, 4 + r * 4);
+        manualRecaps.push({
+          id: `rec-gen-${prefix.toLowerCase()}-${m.short}-${r + 1}`,
+          date: `${m.ym}-${String(dayNum).padStart(2, '0')}`,
+          branchId,
+          employeeId: emp.emp,
+          serviceName: svc.name,
+          customerLabel: `Walk-in manual (${String(9 + r * 2).padStart(2, '0')}.30)`,
+          durationMin: svc.duration,
+          notes: 'Input rekap kasir langsung di cabang',
+        });
+      }
+
+      // Completed KPI-rated tasks for historical months (2026-07..2026-11) — 1 per employee
+      if (m.ym !== '2026-12') {
+        staff.forEach((emp, sIdx) => {
+          const tpl = taskTemplates[(sIdx + mIdx + bIdx) % taskTemplates.length];
+          const dueDay = 10 + sIdx * 3;
+          const createDay = Math.max(2, dueDay - 5);
+          const score =
+            (sIdx + mIdx + bIdx) % 6 === 0
+              ? 3
+              : (sIdx + mIdx) % 3 === 0
+                ? 5
+                : 4;
+          const dueDate = `${m.ym}-${String(dueDay).padStart(2, '0')}`;
+          tasks.push({
+            id: `tsk-gen-${prefix.toLowerCase()}-${m.short}-${sIdx + 1}`,
+            title: `${tpl.title} (${m.ym.slice(5)}/${m.ym.slice(0, 4)})`,
+            description: tpl.desc,
+            branchId,
+            assigneeId: emp.emp,
+            dueDate,
+            kpiIndicatorId: tpl.kpi,
+            statusId: 'st-done',
+            attachments: [],
+            proofNotes: 'Dikerjakan sesuai SOP cabang dan diverifikasi supervisor.',
+            proofAttachments: [],
+            submittedAt: `${dueDate}T14:30:00+07:00`,
+            kpiScore: score,
+            kpiComment:
+              score === 5
+                ? 'Sangat baik, rapi, dan tepat waktu.'
+                : score === 4
+                  ? 'Sesuai standar operasional.'
+                  : 'Perlu peningkatan ketepatan waktu di bulan berikutnya.',
+            ratedAt: `${dueDate}T17:00:00+07:00`,
+            ratedBy: 'Raka Pratama',
+            createdAt: `${m.ym}-${String(createDay).padStart(2, '0')}T09:00:00+07:00`,
+          });
+        });
+      } else if (branchId === 'cab-cih') {
+        // Extra December tasks for Cihideung so both branches look balanced in Kanban & KPI
+        const cihExtra: { empIdx: number; title: string; due: string; status: string; score?: number; kpi: string }[] = [
+          { empIdx: 1, title: 'Audit stok pewarna rambut Desember', due: '2026-12-16', status: 'st-done', score: 5, kpi: 'kpi-task' },
+          { empIdx: 2, title: 'Checklist kebersihan area blow & cuci', due: '2026-12-19', status: 'st-done', score: 4, kpi: 'kpi-layanan' },
+          { empIdx: 3, title: 'Sterilisasi peralatan manicure & pedicure', due: '2026-12-20', status: 'st-review', kpi: 'kpi-task' },
+          { empIdx: 4, title: 'Follow-up konfirmasi member VIP Natal', due: '2026-12-23', status: 'st-prog', kpi: 'kpi-waktu' },
+          { empIdx: 5, title: 'Penyiapan paket hampers akhir tahun', due: '2026-12-26', status: 'st-todo', kpi: 'kpi-layanan' },
+        ];
+        cihExtra.forEach((item, idx) => {
+          const emp = staff[item.empIdx];
+          tasks.push({
+            id: `tsk-gen-c-2612-${idx + 1}`,
+            title: item.title,
+            description: `Penugasan operasional cabang Cihideung untuk ${emp.name}.`,
+            branchId: 'cab-cih',
+            assigneeId: emp.emp,
+            dueDate: item.due,
+            kpiIndicatorId: item.kpi,
+            statusId: item.status,
+            attachments: [],
+            proofNotes: item.status === 'st-done' || item.status === 'st-review' ? 'Bukti kerja sudah dilengkapi.' : '',
+            proofAttachments: [],
+            submittedAt: item.status === 'st-done' || item.status === 'st-review' ? `${item.due}T15:00:00+07:00` : undefined,
+            kpiScore: item.score,
+            kpiComment: item.score ? 'Rapi dan sesuai standar Cihideung.' : undefined,
+            ratedAt: item.score ? `${item.due}T17:15:00+07:00` : undefined,
+            ratedBy: item.score ? 'Raka Pratama' : undefined,
+            createdAt: '2026-12-12T09:00:00+07:00',
+          });
+        });
+      }
+
+      // Supervisor KPI note per branch head each month (avoid duplicating existing emp-sari 2026-12)
+      const head = staff[0];
+      if (!(head.emp === 'emp-sari' && m.ym === '2026-12')) {
+        kpiNotes.push({
+          id: `note-gen-${prefix.toLowerCase()}-${m.short}`,
+          employeeId: head.emp,
+          period: m.ym,
+          note: `Koordinasi tim ${branchId === 'cab-dad' ? 'Dadaha' : 'Cihideung'} stabil pada periode ${m.ym}, fokus jaga ketepatan waktu di jam ramai.`,
+          updatedAt: `${m.ym}-${String(Math.min(m.maxDay, 20)).padStart(2, '0')}T16:30:00+07:00`,
+        });
+      }
+    });
+  });
+
+  return { reservations, tasks, manualRecaps, kpiNotes };
+}
+
 export function createSeedDatabase(): ErpDatabase {
+  const generated = generateSixMonthBranchData();
   return {
-    version: 7,
+    version: 8,
     branches: [
       {
         id: 'cab-dad',
@@ -913,6 +1224,7 @@ export function createSeedDatabase(): ErpDatabase {
         source: 'vip_portal',
         notes: 'Reschedule ke minggu depan',
       },
+      ...generated.reservations,
     ],
     departments: [
       { id: 'dep-layanan', name: 'Layanan', description: 'Tim terapis rambut, wajah, dan kuku.', isActive: true },
@@ -1112,6 +1424,7 @@ export function createSeedDatabase(): ErpDatabase {
         ratedBy: 'Raka Pratama',
         createdAt: '2026-12-12T09:00:00+07:00',
       },
+      ...generated.tasks,
     ],
     kpiNotes: [
       {
@@ -1121,6 +1434,7 @@ export function createSeedDatabase(): ErpDatabase {
         note: 'Performa sangat konsisten dan aktif membimbing terapis baru.',
         updatedAt: '2026-12-20T14:00:00+07:00',
       },
+      ...generated.kpiNotes,
     ],
     manualRecaps: [
       {
@@ -1133,6 +1447,7 @@ export function createSeedDatabase(): ErpDatabase {
         durationMin: 40,
         notes: 'Pelanggan tidak reservasi online',
       },
+      ...generated.manualRecaps,
     ],
     accountCategories: [
       { id: 'ac-1', code: '1', name: 'Aset', normalBalance: 'debit', isActive: true },

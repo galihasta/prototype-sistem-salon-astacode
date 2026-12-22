@@ -96,3 +96,36 @@ export function genId(prefix: string): string {
 }
 
 export const TODAY_ISO = '2026-12-22';
+
+export const PERIOD_OPTIONS: { value: string; label: string; shortLabel: string }[] = [
+  { value: '2026-12', label: 'Desember 2026', shortLabel: 'Des 2026' },
+  { value: '2026-11', label: 'November 2026', shortLabel: 'Nov 2026' },
+  { value: '2026-10', label: 'Oktober 2026', shortLabel: 'Okt 2026' },
+  { value: '2026-09', label: 'September 2026', shortLabel: 'Sep 2026' },
+  { value: '2026-08', label: 'Agustus 2026', shortLabel: 'Agu 2026' },
+  { value: '2026-07', label: 'Juli 2026', shortLabel: 'Jul 2026' },
+];
+
+export function formatPeriodLabel(period: string): string {
+  if (period === 'all') return 'Semua periode';
+  const found = PERIOD_OPTIONS.find((p) => p.value === period);
+  if (found) return found.label;
+  const match = period.match(/^(\d{4})-(\d{2})$/);
+  if (!match) return period;
+  const names = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+  return `${names[(Number(match[2]) - 1) % 12]} ${match[1]}`;
+}
+

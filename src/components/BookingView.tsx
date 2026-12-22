@@ -14,11 +14,15 @@ import { TimeInput } from './TimeInput';
 
 interface BookingViewProps {
   onDoneGoQueue: () => void;
+  doneLabel?: string;
 }
 
 const SLOTS = [540, 600, 660, 720, 780, 840, 900, 960, 1020]; // 09:00..17:00
 
-export function BookingView({ onDoneGoQueue }: BookingViewProps) {
+export function BookingView({
+  onDoneGoQueue,
+  doneLabel = 'Lihat di papan antrian',
+}: BookingViewProps) {
   const {
     db,
     updateDb,
@@ -558,7 +562,7 @@ export function BookingView({ onDoneGoQueue }: BookingViewProps) {
                 onClick={onDoneGoQueue}
                 className="rounded-lg bg-[#3A1230] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2B0C23]"
               >
-                Lihat di papan antrian
+                {doneLabel}
               </button>
               <button
                 type="button"

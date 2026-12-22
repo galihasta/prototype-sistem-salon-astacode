@@ -7,6 +7,8 @@ import {
   formatDateID,
   formatIDR,
   formatMinToTime,
+  formatPeriodLabel,
+  PERIOD_OPTIONS,
   TODAY_ISO,
 } from '../utils/export';
 import { computeTeamKpiRows } from '../utils/kpi';
@@ -349,8 +351,7 @@ export function MonitoringPusatView({ onNavigate }: MonitoringPusatViewProps) {
     notify('Laporan Monitoring Pusat (Excel .xlsx) berhasil diunduh');
   };
 
-  const periodLabel =
-    period === '2026-12' ? 'Desember 2026' : period === '2026-11' ? 'November 2026' : 'Semua periode';
+  const periodLabel = formatPeriodLabel(period);
 
   const kpiTag = statusTag(hqSummary.weightedKpi, 85);
   const resTag = statusTag(hqSummary.resCompletionPct, 80);
@@ -377,8 +378,11 @@ export function MonitoringPusatView({ onNavigate }: MonitoringPusatViewProps) {
             onChange={(e) => setPeriod(e.target.value)}
             className="h-9 rounded-lg border border-[#CFC6CB] bg-white px-3 text-xs font-semibold"
           >
-            <option value="2026-12">Desember 2026</option>
-            <option value="2026-11">November 2026</option>
+            {PERIOD_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
             <option value="all">Semua periode</option>
           </select>
           <select

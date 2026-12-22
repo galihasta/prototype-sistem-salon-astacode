@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Building2,
   CalendarClock,
   Users,
-  Globe,
   BookmarkCheck,
   KanbanSquare,
   Award,
@@ -14,6 +13,8 @@ import {
   X,
   ShieldAlert,
   UserCheck,
+  ArrowLeft,
+  ExternalLink,
 } from 'lucide-react';
 import { ErpProvider, useErpStore } from './store/useErpStore';
 import type { ModuleKey } from './types/erp';
@@ -27,6 +28,8 @@ import { TugasView } from './components/TugasView';
 import { KpiView } from './components/KpiView';
 import { AkuntansiView } from './components/AkuntansiView';
 import { MasterDataView } from './components/MasterDataView';
+
+type AppSurface = 'site' | 'site-booking' | 'erp';
 
 interface NavGroup {
   title: string;
@@ -42,11 +45,10 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: 'Reservasi & Portal',
+    title: 'Reservasi & Member',
     items: [
       { key: 'reservasi', label: 'Papan antrian', icon: CalendarClock },
       { key: 'member', label: 'Member & laporan', icon: Users },
-      { key: 'portal', label: 'Sheren Beautycentre', icon: Globe },
       { key: 'booking', label: 'Booking VIP', icon: BookmarkCheck },
     ],
   },
@@ -72,13 +74,20 @@ const MODULE_LABELS: Record<ModuleKey, string> = {
   pusat: 'Monitoring Pusat',
   reservasi: 'Papan antrian',
   member: 'Member & laporan',
-  portal: 'Sheren Beautycentre',
+  portal: 'Website Sheren',
   booking: 'Booking VIP',
   tugas: 'Tugas Kanban',
   kpi: 'KPI & recap harian',
   akuntansi: 'Akuntansi',
   master: 'Master data & akses',
 };
+
+function readInitialSurface(): AppSurface {
+  const hash = window.location.hash.toLowerCase();
+  if (hash.startsWith('#/erp')) return 'erp';
+  if (hash.startsWith('#/booking')) return 'site-booking';
+  return 'site';
+}
 
 function ErpShell() {
   const {
@@ -90,55 +99,118 @@ function ErpShell() {
     toast,
   } = useErpStore();
 
+  const [surface, setSurface] = useState<AppSurface>(readInitialSurface);
   const [active, setActive] = useState<ModuleKey>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [portalFullscreen, setPortalFullscreen] = useState(false);
+
+  const navigateSurface = (next: AppSurface) => {
+    setSurface(next);
+    setMobileNavOpen(false);
+    const nextHash = next === 'erp' ? '#/erp' : next === 'site-booking' ? '#/booking' : '#/';
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
+    window.scrollTo({ top: 0 });
+  };
+
+  useEffect(() => {
+    const onHashChange = () => setSurface(readInitialSurface());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const currentUser = db.users.find((u) => u.id === currentUserId) || db.users[0];
   const currentRole = db.roles.find((r) => r.id === currentUser?.roleId);
   const accessLevel = getAccess(active);
 
   const handleNavigate = (mod: ModuleKey) => {
+    if (mod === 'portal') {
+      navigateSurface('site');
+      return;
+    }
     if (mod !== 'booking') setBookingPrefill({});
-    if (mod !== 'portal') setPortalFullscreen(false);
     setActive(mod);
     setMobileNavOpen(false);
     window.scrollTo({ top: 0 });
   };
 
-  const openBookingWithPrefill = (prefill?: { branchId?: string; serviceId?: string }) => {
+  const openPublicBooking = (prefill?: { branchId?: string; serviceId?: string }) => {
     setBookingPrefill(prefill || {});
-    setPortalFullscreen(false);
-    setActive('booking');
-    window.scrollTo({ top: 0 });
+    navigateSurface('site-booking');
   };
 
-  if (active === 'portal' && portalFullscreen && accessLevel !== 'none') {
+  const toastNode = toast ? (
+    <div
+      className={`fixed right-4 bottom-4 z-50 rounded-lg px-4 py-2.5 text-xs font-semibold text-white shadow-sm no-print ${
+        toast.type === 'err'
+          ? 'bg-[#9A1F18]'
+          : toast.type === 'warn'
+            ? 'bg-[#8C5300]'
+            : 'bg-[#3A1230]'
+      }`}
+      role="status"
+    >
+      {toast.text}
+    </div>
+  ) : null;
+
+  // 1) COMPLETELY SEPARATE STANDALONE LANDING PAGE (zero ERP/dashboard chrome)
+  if (surface === 'site') {
     return (
       <>
         <PortalView
-          onOpenBooking={openBookingWithPrefill}
-          fullscreen
-          onToggleFullscreen={() => setPortalFullscreen(false)}
+          onOpenBooking={openPublicBooking}
+          onEnterErp={() => navigateSurface('erp')}
         />
-        {toast && (
-          <div
-            className={`fixed right-4 bottom-4 z-50 rounded-lg px-4 py-2.5 text-xs font-semibold text-white shadow-sm no-print ${
-              toast.type === 'err'
-                ? 'bg-[#9A1F18]'
-                : toast.type === 'warn'
-                  ? 'bg-[#8C5300]'
-                  : 'bg-[#3A1230]'
-            }`}
-            role="status"
-          >
-            {toast.text}
-          </div>
-        )}
+        {toastNode}
       </>
     );
   }
 
+  // 2) STANDALONE CUSTOMER BOOKING PAGE (matching salon header, zero ERP sidebar)
+  if (surface === 'site-booking') {
+    return (
+      <div className="min-h-screen bg-[#FBF8F6] text-[#221A1F]">
+        <header className="sticky top-0 z-30 border-b border-[#E5DCD9] bg-[#FBF8F6]/95 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-6">
+            <button
+              type="button"
+              onClick={() => navigateSurface('site')}
+              className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C4F56] transition-colors hover:text-[#221A1F] whitespace-nowrap"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Kembali ke beranda
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateSurface('site')}
+              className="text-2xl font-semibold tracking-tight text-[#221A1F] whitespace-nowrap"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Sheren Beautycentre
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateSurface('erp')}
+              className="text-xs font-medium text-[#6B5F66] hover:text-[#221A1F] whitespace-nowrap"
+            >
+              Akses Staf
+            </button>
+          </div>
+        </header>
+
+        <main className="salon-panel-fade mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
+          <BookingView
+            onDoneGoQueue={() => navigateSurface('site')}
+            doneLabel="Kembali ke beranda Sheren"
+          />
+        </main>
+        {toastNode}
+      </div>
+    );
+  }
+
+  // 3) INTERNAL ERP DASHBOARD (completely separated from public landing page)
   return (
     <div className="flex min-h-screen bg-[#F6F4F5] text-[#221A1F]">
       {/* Mobile overlay */}
@@ -262,10 +334,11 @@ function ErpShell() {
             </span>
             <button
               type="button"
-              onClick={() => handleNavigate('portal')}
-              className="rounded-lg border border-[#CFC6CB] bg-white px-3 py-1.5 text-xs font-semibold text-[#221A1F] hover:border-[#A81E55] whitespace-nowrap shrink-0"
+              onClick={() => navigateSurface('site')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CFC6CB] bg-white px-3 py-1.5 text-xs font-semibold text-[#221A1F] transition-colors hover:border-[#A81E55] whitespace-nowrap shrink-0"
             >
-              Portal pelanggan
+              Website Salon
+              <ExternalLink className="h-3.5 w-3.5 text-[#6B5F66]" />
             </button>
           </div>
         </header>
@@ -294,13 +367,6 @@ function ErpShell() {
               {active === 'pusat' && <MonitoringPusatView onNavigate={handleNavigate} />}
               {active === 'reservasi' && <ReservasiView />}
               {active === 'member' && <MemberView />}
-              {active === 'portal' && (
-                <PortalView
-                  onOpenBooking={openBookingWithPrefill}
-                  fullscreen={false}
-                  onToggleFullscreen={() => setPortalFullscreen(true)}
-                />
-              )}
               {active === 'booking' && (
                 <BookingView onDoneGoQueue={() => handleNavigate('reservasi')} />
               )}
@@ -313,21 +379,7 @@ function ErpShell() {
         </main>
       </div>
 
-      {/* Toast notification */}
-      {toast && (
-        <div
-          className={`fixed right-4 bottom-4 z-50 rounded-lg px-4 py-2.5 text-xs font-semibold text-white shadow-sm no-print ${
-            toast.type === 'err'
-              ? 'bg-[#9A1F18]'
-              : toast.type === 'warn'
-                ? 'bg-[#8C5300]'
-                : 'bg-[#3A1230]'
-          }`}
-          role="status"
-        >
-          {toast.text}
-        </div>
-      )}
+      {toastNode}
     </div>
   );
 }

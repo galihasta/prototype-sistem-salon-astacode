@@ -10,8 +10,8 @@ import type {
 import { createSeedDatabase } from '../data/seed';
 import { genId, TODAY_ISO } from '../utils/export';
 
-const STORAGE_KEY = 'erp-salon-db-v7';
-const SESSION_KEY = 'erp-salon-session-v7';
+const STORAGE_KEY = 'erp-salon-db-v8';
+const SESSION_KEY = 'erp-salon-session-v8';
 
 export interface ToastMessage {
   id: string;

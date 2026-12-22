@@ -2,7 +2,14 @@ import { useMemo, useState } from 'react';
 import { Download, Printer, Plus, Trash2, Paperclip } from 'lucide-react';
 import { useErpStore } from '../store/useErpStore';
 import type { TaskItem } from '../types/erp';
-import { exportToExcel, formatDateID, formatMinToTime, genId, TODAY_ISO } from '../utils/export';
+import {
+  exportToExcel,
+  formatDateID,
+  formatMinToTime,
+  genId,
+  PERIOD_OPTIONS,
+  TODAY_ISO,
+} from '../utils/export';
 import { computeTeamKpiRows } from '../utils/kpi';
 import { Modal } from './Modal';
 
@@ -227,8 +234,11 @@ export function KpiView() {
             }}
             className="h-9 rounded-lg border border-[#CFC6CB] bg-white px-3 text-xs font-semibold"
           >
-            <option value="2026-12">Desember 2026</option>
-            <option value="2026-11">November 2026</option>
+            {PERIOD_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
             <option value="all">Semua periode</option>
           </select>
           <select

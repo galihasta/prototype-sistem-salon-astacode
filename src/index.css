@@ -7,6 +7,10 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   html,
   body {
     font-family: var(--font-sans);
@@ -16,6 +20,107 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes salonKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-0.6%, -0.4%, 0);
+  }
+}
+
+@keyframes salonFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes salonPanelFade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes salonFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.salon-kenburns {
+  animation: salonKenBurns 20s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.salon-enter {
+  animation: salonFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.salon-enter-delay-1 {
+  animation: salonFadeUp 0.85s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.salon-enter-delay-2 {
+  animation: salonFadeUp 0.85s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.salon-enter-delay-3 {
+  animation: salonFadeUp 0.85s 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.salon-panel-fade {
+  animation: salonPanelFade 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.salon-float {
+  animation: salonFloat 6s ease-in-out infinite;
+}
+
+.salon-reveal {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.salon-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .salon-kenburns,
+  .salon-enter,
+  .salon-enter-delay-1,
+  .salon-enter-delay-2,
+  .salon-enter-delay-3,
+  .salon-panel-fade,
+  .salon-float {
+    animation: none !important;
+  }
+  .salon-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
 
