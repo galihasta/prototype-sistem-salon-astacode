@@ -170,13 +170,13 @@ function ErpShell() {
   // 2) STANDALONE CUSTOMER BOOKING PAGE (matching salon header, zero ERP sidebar)
   if (surface === 'site-booking') {
     return (
-      <div className="min-h-screen bg-[#FBF8F6] text-[#221A1F]">
-        <header className="sticky top-0 z-30 border-b border-[#E5DCD9] bg-[#FBF8F6]/95 backdrop-blur-md">
+      <div className="min-h-screen bg-[#FFF7F9] text-[#2D1823]">
+        <header className="sticky top-0 z-30 border-b border-[#F2D5DF] bg-[#FFF7F9]/95 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-6">
             <button
               type="button"
               onClick={() => navigateSurface('site')}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C4F56] transition-colors hover:text-[#221A1F] whitespace-nowrap"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-[#644151] transition-colors hover:text-[#A8295C] whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4" />
               Kembali ke beranda
@@ -184,7 +184,7 @@ function ErpShell() {
             <button
               type="button"
               onClick={() => navigateSurface('site')}
-              className="text-2xl font-semibold tracking-tight text-[#221A1F] whitespace-nowrap"
+              className="text-2xl font-semibold tracking-tight text-[#4A142D] whitespace-nowrap"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Sheren Beautycentre
@@ -192,7 +192,7 @@ function ErpShell() {
             <button
               type="button"
               onClick={() => navigateSurface('erp')}
-              className="text-xs font-medium text-[#6B5F66] hover:text-[#221A1F] whitespace-nowrap"
+              className="text-xs font-medium text-[#7A5466] hover:text-[#4A142D] whitespace-nowrap"
             >
               Akses Staf
             </button>

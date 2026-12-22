@@ -8,43 +8,143 @@ import {
   Sparkles,
   CalendarCheck,
   HeartHandshake,
+  Instagram,
+  ExternalLink,
   Menu,
   X,
 } from 'lucide-react';
 import { useErpStore } from '../store/useErpStore';
 import { formatDateID, formatIDR } from '../utils/export';
 
+import sherenHeroImg from '../assets/images/sheren_pink_hero_1797923551769.jpg';
+import sherenExteriorImg from '../assets/images/sheren_pink_exterior_1797923554120.jpg';
+import sherenEyelashImg from '../assets/images/sheren_eyelash_studio_1797923553668.jpg';
+import sherenNailPearlImg from '../assets/images/sheren_nail_portfolio_1797923555360.jpg';
+import sherenNailRedImg from '../assets/images/sheren_nail_red_portfolio_1797923577643.jpg';
+import sherenPedicureImg from '../assets/images/sheren_pedicure_corner_1797923556767.jpg';
+import sherenHairImg from '../assets/images/sheren_hair_aletha_1797923557503.jpg';
+import sherenLashImg from '../assets/images/sheren_lash_portfolio_1797923579114.jpg';
+
 interface PortalViewProps {
   onOpenBooking: (prefill?: { branchId?: string; serviceId?: string }) => void;
   onEnterErp: () => void;
 }
 
-const IMAGE_MAP = {
-  hero: '/src/assets/images/salon_hero_interior_1797919849051.jpg',
-  hair: '/src/assets/images/salon_hair_spa_1797919845912.jpg',
-  facial: '/src/assets/images/salon_facial_care_1797919848780.jpg',
-  nail: '/src/assets/images/salon_nail_studio_1797919848590.jpg',
-  suite: '/src/assets/images/sheren_styling_suite_1797921679169.jpg',
-  ritual: '/src/assets/images/sheren_botanical_ritual_1797921679666.jpg',
+type PortfolioFilter = 'semua' | 'lash' | 'nail' | 'studio';
+
+interface PortfolioItem {
+  id: string;
+  cat: Exclude<PortfolioFilter, 'semua'>;
+  tag: string;
+  title: string;
+  caption: string;
+  image: string;
+  serviceId?: string;
+}
+
+const IG_URL = 'https://www.instagram.com/sheren.beautycentre/';
+const ALETHA_IG_URL = 'https://www.instagram.com/aletha.beautybar/';
+const MAPS_URL =
+  'https://www.google.com/maps/search/?api=1&query=Sheren+Beauty+Centre+Jl+Uray+Bawadi+No+41+Pontianak';
+
+const PORTFOLIO_ITEMS: PortfolioItem[] = [
+  {
+    id: 'pf-1',
+    cat: 'lash',
+    tag: 'Eyelash & Brow',
+    title: 'Wispy Volume Lash & Brow Bomber',
+    caption: 'Tampilan lentik natural yang ringan di mata dan tahan lama untuk harian.',
+    image: sherenLashImg,
+    serviceId: 'svc-facial',
+  },
+  {
+    id: 'pf-2',
+    cat: 'nail',
+    tag: 'Nail Art',
+    title: 'Pearl Pink Almond Extension',
+    caption: 'Sentuhan shimmer mutiara lembut di atas base blush transparan.',
+    image: sherenNailPearlImg,
+    serviceId: 'svc-manicure',
+  },
+  {
+    id: 'pf-3',
+    cat: 'nail',
+    tag: 'Nail Art',
+    title: 'Cherry Ombre & Gold Foil',
+    caption: 'Gradasi merah bening elegan dengan aksen gold foil dan mutiara mini.',
+    image: sherenNailRedImg,
+    serviceId: 'svc-manicure',
+  },
+  {
+    id: 'pf-4',
+    cat: 'studio',
+    tag: 'Studio Pink',
+    title: 'Ruang Cermin Lengkung Khas Sheren',
+    caption: 'Dinding panel molding pink klasik dengan meja marmer & rangka emas.',
+    image: sherenHeroImg,
+    serviceId: 'svc-manicure',
+  },
+  {
+    id: 'pf-5',
+    cat: 'lash',
+    tag: 'Lash Suite',
+    title: 'Suite Eyelash Privat & Higienis',
+    caption: 'Ranjang recliner empuk, pencahayaan lembut, dan alat disterilkan tiap sesi.',
+    image: sherenEyelashImg,
+    serviceId: 'svc-facial',
+  },
+  {
+    id: 'pf-6',
+    cat: 'studio',
+    tag: 'Foot Spa',
+    title: 'Corner Pedicure & Relaksasi Kaki',
+    caption: 'Kursi santai dengan footbath kayu hangat di sudut dinding pink.',
+    image: sherenPedicureImg,
+    serviceId: 'svc-pedicure',
+  },
+  {
+    id: 'pf-7',
+    cat: 'studio',
+    tag: '@aletha.beautybar',
+    title: 'Hair Treatment & Styling Bar',
+    caption: 'Perawatan rambut lengkap bersama sister brand @aletha.beautybar.',
+    image: sherenHairImg,
+    serviceId: 'svc-hairspa',
+  },
+  {
+    id: 'pf-8',
+    cat: 'studio',
+    tag: 'Gedung Utama',
+    title: 'Fasad Gedung Pink Jl. Uray Bawadi',
+    caption: 'Mudah dikenali di depan Pondok Pak Nur, Sungai Bangkong, Pontianak.',
+    image: sherenExteriorImg,
+    serviceId: 'svc-hairspa',
+  },
+];
+
+const IMAGE_BY_CATEGORY: Record<string, string> = {
+  hair: sherenHairImg,
+  facial: sherenEyelashImg,
+  nail: sherenNailPearlImg,
 };
 
 const HOW_IT_WORKS = [
   {
     step: '01',
-    title: 'Pilih cabang & perawatan',
-    desc: 'Lihat daftar harga resmi per cabang beserta estimasi durasi sebelum memesan.',
+    title: 'Pilih treatment & cabang',
+    desc: 'Cek portofolio, durasi, dan harga resmi yang ramah di kantong sebelum datang.',
     icon: Sparkles,
   },
   {
     step: '02',
-    title: 'Tentukan jadwal & terapis',
-    desc: 'Pilih tanggal, jam kunjungan yang pas, dan terapis favorit atau slot tercepat.',
+    title: 'Tentukan jam 09.00–20.00',
+    desc: 'Pilih jadwal yang paling pas dan terapis favorit langsung lewat booking online.',
     icon: CalendarCheck,
   },
   {
     step: '03',
-    title: 'Datang & nikmati sesi',
-    desc: 'Dapatkan nomor antrian langsung tanpa menunggu lama di ruang tunggu salon.',
+    title: 'Datang ke studio pink kami',
+    desc: 'Tiba tanpa antre panjang di Jl. Uray Bawadi No. 41 dan nikmati sesi perawatan.',
     icon: HeartHandshake,
   },
 ];
@@ -59,22 +159,21 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
   const activeTiers = [...db.membershipTiers]
     .filter((t) => t.isActive)
     .sort((a, b) => a.priority - b.priority);
-  const totalTherapists = db.therapists.filter((t) => t.isActive).length;
 
   const [selectedBranchId, setSelectedBranchId] = useState<string>(activeBranches[0]?.id || '');
   const [selectedCatId, setSelectedCatId] = useState<string>(activeCats[0]?.id || '');
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
+  const [portfolioFilter, setPortfolioFilter] = useState<PortfolioFilter>('semua');
+  const [lightboxItem, setLightboxItem] = useState<PortfolioItem | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
-  // Subtle scroll progress + glass header transition
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
       setScrolled(y > 24);
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       setScrollProgress(docHeight > 0 ? Math.min(100, Math.round((y / docHeight) * 100)) : 0);
     };
     onScroll();
@@ -82,7 +181,6 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Subtle scroll-triggered section reveal
   useEffect(() => {
     const container = rootRef.current;
     if (!container) return;
@@ -100,7 +198,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
           }
         });
       },
-      { threshold: 0.12, rootMargin: '0px 0px -30px 0px' },
+      { threshold: 0.1, rootMargin: '0px 0px -24px 0px' },
     );
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
@@ -116,43 +214,58 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
     (p) => p.isActive && (p.branchId === 'all' || p.branchId === branch?.id),
   );
 
-  const catImage = category ? IMAGE_MAP[category.imageKey] || IMAGE_MAP.hair : IMAGE_MAP.hair;
+  const filteredPortfolio =
+    portfolioFilter === 'semua'
+      ? PORTFOLIO_ITEMS
+      : PORTFOLIO_ITEMS.filter((item) => item.cat === portfolioFilter);
+
+  const catImage = category ? IMAGE_BY_CATEGORY[category.imageKey] || sherenHairImg : sherenHairImg;
   const primaryWa = branch?.whatsapp?.replace(/\D/g, '').replace(/^0/, '62') || '';
 
   return (
-    <div ref={rootRef} className="min-h-screen bg-[#FBF8F6] text-[#221A1F] selection:bg-[#F4DCE6]">
-      {/* Standalone Luxury Salon Header — zero ERP/dashboard chrome */}
+    <div
+      ref={rootRef}
+      className="min-h-screen bg-[#FFF7F9] text-[#2D1823] selection:bg-[#F7C7D8]"
+    >
+      {/* Signature Pink Standalone Header — ZERO dashboard/ERP chrome */}
       <header
         className={`sticky top-0 z-30 transition-all duration-300 ${
           scrolled
-            ? 'border-b border-[#E5DCD9] bg-[#FBF8F6]/92 backdrop-blur-md shadow-[0_1px_12px_rgba(34,26,31,0.04)]'
-            : 'border-b border-transparent bg-[#FBF8F6]/85 backdrop-blur-xs'
+            ? 'border-b border-[#F2D5DF] bg-[#FFF7F9]/92 backdrop-blur-md shadow-[0_2px_18px_rgba(168,41,92,0.06)]'
+            : 'border-b border-transparent bg-[#FFF7F9]/85 backdrop-blur-xs'
         }`}
       >
         <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-6 px-6">
           <a
             href="#sheren-top"
-            className="text-2xl font-semibold tracking-tight text-[#221A1F] whitespace-nowrap shrink-0 transition-opacity hover:opacity-80"
-            style={{ fontFamily: 'var(--font-display)' }}
+            className="flex flex-col leading-none whitespace-nowrap shrink-0 transition-opacity hover:opacity-80"
           >
-            Sheren Beautycentre
+            <span
+              className="text-2xl font-semibold tracking-tight text-[#4A142D]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Sheren Beautycentre
+            </span>
+            <span className="mt-0.5 text-[10px] font-medium tracking-wider text-[#B23A6B]">
+              @sheren.beautycentre · Pontianak
+            </span>
           </a>
 
-          <nav className="hidden items-center gap-7 text-xs font-medium text-[#5C4F56] md:flex">
-            <a href="#sheren-alur" className="transition-colors hover:text-[#9D2152] whitespace-nowrap">
-              Cara Booking
+          <nav className="hidden items-center gap-6 text-xs font-medium text-[#6B4355] lg:flex">
+            <a href="#sheren-gedung" className="transition-colors hover:text-[#A8295C] whitespace-nowrap">
+              Gedung Pink
             </a>
-            <a href="#sheren-signature" className="transition-colors hover:text-[#9D2152] whitespace-nowrap">
-              Pengalaman
+            <a href="#sheren-portofolio" className="transition-colors hover:text-[#A8295C] whitespace-nowrap">
+              Portofolio IG
             </a>
-            <a href="#sheren-layanan" className="transition-colors hover:text-[#9D2152] whitespace-nowrap">
+            <a href="#sheren-layanan" className="transition-colors hover:text-[#A8295C] whitespace-nowrap">
               Daftar Harga
             </a>
-            <a href="#sheren-membership" className="transition-colors hover:text-[#9D2152] whitespace-nowrap">
-              Membership
+            <a href="#sheren-membership" className="transition-colors hover:text-[#A8295C] whitespace-nowrap">
+              Member VIP
             </a>
-            <a href="#sheren-cabang" className="transition-colors hover:text-[#9D2152] whitespace-nowrap">
-              Cabang
+            <a href="#sheren-lokasi" className="transition-colors hover:text-[#A8295C] whitespace-nowrap">
+              Lokasi
             </a>
           </nav>
 
@@ -160,14 +273,14 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
             <button
               type="button"
               onClick={onEnterErp}
-              className="hidden text-xs font-medium text-[#6B5F66] transition-colors hover:text-[#221A1F] sm:inline whitespace-nowrap"
+              className="hidden text-xs font-medium text-[#7A5466] transition-colors hover:text-[#4A142D] sm:inline whitespace-nowrap"
             >
               Akses Staf
             </button>
             <button
               type="button"
               onClick={() => onOpenBooking({ branchId: branch?.id })}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#3A1230] px-4 text-xs font-semibold text-white transition-all duration-300 hover:bg-[#9D2152] whitespace-nowrap shrink-0"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#A8295C] px-4 text-xs font-semibold text-white transition-all duration-300 hover:bg-[#4A142D] whitespace-nowrap shrink-0"
             >
               Reservasi
               <ArrowRight className="h-3.5 w-3.5" />
@@ -175,7 +288,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="rounded-lg border border-[#E5DCD9] bg-white p-2 text-[#221A1F] md:hidden"
+              className="rounded-lg border border-[#EBCAD6] bg-white p-2 text-[#4A142D] lg:hidden"
               aria-label="Menu navigasi"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -183,30 +296,29 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
           </div>
         </div>
 
-        {/* Hairline Scroll Progress */}
+        {/* Hairline Blush-Rose Scroll Progress */}
         <div className="h-[2px] w-full bg-transparent">
           <div
-            className="h-full bg-gradient-to-r from-[#3A1230] via-[#A81E55] to-[#D97EA3] transition-all duration-150 ease-out"
+            className="h-full bg-gradient-to-r from-[#F0A4BE] via-[#C84376] to-[#4A142D] transition-all duration-150 ease-out"
             style={{ width: `${scrollProgress}%` }}
           />
         </div>
 
-        {/* Mobile Nav Drawer */}
         {mobileMenuOpen && (
-          <div className="salon-panel-fade border-t border-[#E5DCD9] bg-[#FBF8F6] px-6 py-4 md:hidden">
-            <div className="flex flex-col gap-3 text-sm font-medium text-[#4A3F45]">
-              <a href="#sheren-alur" onClick={() => setMobileMenuOpen(false)}>Cara Booking</a>
-              <a href="#sheren-signature" onClick={() => setMobileMenuOpen(false)}>Pengalaman</a>
+          <div className="salon-panel-fade border-t border-[#F2D5DF] bg-[#FFF7F9] px-6 py-4 lg:hidden">
+            <div className="flex flex-col gap-3 text-sm font-medium text-[#5A2D41]">
+              <a href="#sheren-gedung" onClick={() => setMobileMenuOpen(false)}>Gedung Pink</a>
+              <a href="#sheren-portofolio" onClick={() => setMobileMenuOpen(false)}>Portofolio IG</a>
               <a href="#sheren-layanan" onClick={() => setMobileMenuOpen(false)}>Daftar Harga</a>
-              <a href="#sheren-membership" onClick={() => setMobileMenuOpen(false)}>Membership</a>
-              <a href="#sheren-cabang" onClick={() => setMobileMenuOpen(false)}>Cabang</a>
+              <a href="#sheren-membership" onClick={() => setMobileMenuOpen(false)}>Member VIP</a>
+              <a href="#sheren-lokasi" onClick={() => setMobileMenuOpen(false)}>Lokasi</a>
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onEnterErp();
                 }}
-                className="border-t border-[#E5DCD9] pt-3 text-left text-xs font-semibold text-[#6B5F66]"
+                className="border-t border-[#F2D5DF] pt-3 text-left text-xs font-semibold text-[#7A5466]"
               >
                 Akses Staf (Internal)
               </button>
@@ -215,111 +327,135 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
         )}
       </header>
 
-      {/* Editorial Hero with Slow Ken Burns Salon Photography */}
-      <section id="sheren-top" className="mx-auto max-w-6xl px-6 pt-10 pb-16 lg:pt-14 lg:pb-24">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="flex flex-col justify-between lg:col-span-6">
-            <div>
-              <p className="salon-enter text-xs font-medium tracking-wide text-[#9D2152]">
-                Sheren Beautycentre · Rambut, Wajah &amp; Kuku
-              </p>
+      {/* Hero Section — Signature Blush-Pink Molding Studio */}
+      <section
+        id="sheren-top"
+        className="relative overflow-hidden bg-gradient-to-b from-[#FCEBF0] via-[#FFF7F9] to-[#FFF7F9]"
+      >
+        <div className="mx-auto max-w-6xl px-6 pt-10 pb-16 lg:pt-14 lg:pb-22">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-6">
+              <div className="salon-enter inline-flex items-center gap-2 rounded-full border border-[#EBCAD6] bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#A8295C]">
+                <Instagram className="h-3.5 w-3.5" />
+                <span>EYELASH PONTIANAK · Kesehatan / Kecantikan</span>
+              </div>
+
               <h1
-                className="salon-enter-delay-1 mt-4 text-4xl font-semibold leading-[1.06] tracking-tight text-[#221A1F] sm:text-5xl lg:text-[58px] [text-wrap:balance]"
+                className="salon-enter-delay-1 mt-5 text-4xl font-semibold leading-[1.06] tracking-tight text-[#4A142D] sm:text-5xl lg:text-[56px] [text-wrap:balance]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Perawatan kecantikan yang tenang, terukur, dan berkelas.
+                Treatment lengkap gak pake mahal, di studio pink favorit Pontianak.
               </h1>
-              <p className="salon-enter-delay-2 mt-5 max-w-lg text-sm leading-relaxed text-[#5C4F56]">
-                Satu tempat nyaman untuk rambut, facial, dan kuku Anda. Harga resmi transparan per
-                cabang, pilihan terapis berpengalaman, dan jadwal reservasi yang rapi tanpa perlu
-                antre lama.
+
+              <p className="salon-enter-delay-2 mt-5 max-w-lg text-sm leading-relaxed text-[#644151]">
+                Spesialis eyelash extension, brow bomber, nail art, facial, foot spa, hingga hair
+                treatment bersama{' '}
+                <a
+                  href={ALETHA_IG_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-[#A8295C] hover:underline"
+                >
+                  @aletha.beautybar
+                </a>
+                . Buka setiap hari pukul <strong>09.00 – 20.00 WIB</strong> di{' '}
+                <strong>Jl. Uray Bawadi No. 41</strong> (depan Pondok Pak Nur).
               </p>
 
               <div className="salon-enter-delay-3 mt-8 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => onOpenBooking({ branchId: branch?.id })}
-                  className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#3A1230] px-7 text-xs font-semibold text-white transition-all duration-300 hover:bg-[#9D2152] whitespace-nowrap shrink-0"
+                  className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#A8295C] px-7 text-xs font-semibold text-white transition-all duration-300 hover:bg-[#4A142D] whitespace-nowrap shrink-0"
                 >
-                  Buat reservasi sekarang
+                  Booking jadwal sekarang
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
                 <a
-                  href="#sheren-layanan"
-                  className="inline-flex h-12 items-center rounded-lg border border-[#CFC4C1] bg-white px-6 text-xs font-semibold text-[#221A1F] transition-colors hover:border-[#9D2152] whitespace-nowrap shrink-0"
+                  href="#sheren-portofolio"
+                  className="inline-flex h-12 items-center rounded-lg border border-[#E2BAC8] bg-white px-6 text-xs font-semibold text-[#4A142D] transition-colors hover:border-[#A8295C] whitespace-nowrap shrink-0"
                 >
-                  Lihat daftar harga
+                  Lihat portofolio IG
                 </a>
               </div>
+
+              {/* Exact Instagram Profile Stats */}
+              <div className="salon-enter-delay-3 mt-10 grid grid-cols-3 gap-5 border-t border-[#EED3DC] pt-6">
+                <div>
+                  <div className="font-mono text-2xl font-bold tabular-nums text-[#4A142D]">
+                    2.594
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#7A5466]">Kiriman portofolio</div>
+                </div>
+                <div>
+                  <div className="font-mono text-2xl font-bold tabular-nums text-[#A8295C]">
+                    39,1 rb
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#7A5466]">Pengikut Instagram</div>
+                </div>
+                <div>
+                  <div className="font-mono text-2xl font-bold tabular-nums text-[#4A142D]">
+                    09–20
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#7A5466]">Buka setiap hari</div>
+                </div>
+              </div>
             </div>
 
-            <div className="salon-enter-delay-3 mt-12 grid grid-cols-3 gap-6 border-t border-[#E5DCD9] pt-6">
-              <div>
-                <div className="font-mono text-2xl font-semibold tabular-nums text-[#221A1F]">
-                  {activeBranches.length}
-                </div>
-                <div className="mt-0.5 text-xs text-[#6B5F66]">Cabang resmi</div>
+            {/* Hero Right: Iconic Pink Wainscoting Arched Mirror Interior */}
+            <div className="relative lg:col-span-6">
+              <div className="relative aspect-[4/3.8] w-full overflow-hidden rounded-3xl border-4 border-white bg-[#F5D6E0] shadow-[0_24px_60px_rgba(168,41,92,0.16)]">
+                <img
+                  src={sherenHeroImg}
+                  alt="Interior pink khas Sheren Beautycentre dengan panel dinding molding putih dan cermin lengkung"
+                  className="salon-kenburns h-full w-full object-cover"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#4A142D]/35 via-transparent to-transparent" />
               </div>
-              <div>
-                <div className="font-mono text-2xl font-semibold tabular-nums text-[#221A1F]">
-                  {activeServices.length}
-                </div>
-                <div className="mt-0.5 text-xs text-[#6B5F66]">Pilihan perawatan</div>
-              </div>
-              <div>
-                <div className="font-mono text-2xl font-semibold tabular-nums text-[#221A1F]">
-                  {totalTherapists}
-                </div>
-                <div className="mt-0.5 text-xs text-[#6B5F66]">Terapis aktif</div>
-              </div>
-            </div>
-          </div>
 
-          <div className="relative lg:col-span-6">
-            <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-2xl bg-[#E8DFDC] shadow-[0_20px_60px_rgba(58,18,48,0.08)]">
-              <img
-                src={IMAGE_MAP.hero}
-                alt="Interior hangat Sheren Beautycentre dengan cermin lengkung dan pencahayaan lembut"
-                referrerPolicy="no-referrer"
-                className="salon-kenburns h-full w-full object-cover"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#221A1F]/35 via-transparent to-transparent" />
-            </div>
-
-            {/* Subtle Floating Studio Hours Card */}
-            <div className="salon-float mt-4 rounded-xl border border-[#E5DCD9] bg-white/95 p-4 shadow-sm backdrop-blur-xs sm:absolute sm:bottom-5 sm:left-5 sm:mt-0 sm:max-w-[260px]">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#221A1F]">
-                <Clock className="h-3.5 w-3.5 text-[#9D2152]" />
-                <span>Buka setiap hari</span>
-              </div>
-              <p className="mt-1 font-mono text-xs tabular-nums text-[#5C4F56]">
-                {branch?.openHours || '09:00 – 18:00 WIB'}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#6B5F66]">
-                {activeBranches.map((b) => b.name).join(' & ')} · Reservasi mudah online
-              </p>
+              {/* Floating Address & Map Card */}
+              <a
+                href={MAPS_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="salon-float mt-4 flex items-start gap-3 rounded-2xl border border-[#F2D5DF] bg-white/95 p-4 shadow-md backdrop-blur-xs transition-colors hover:border-[#A8295C] sm:absolute sm:bottom-5 sm:left-5 sm:mt-0 sm:max-w-[290px]"
+              >
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FCEBF0] text-[#A8295C]">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 text-xs">
+                  <div className="font-bold text-[#4A142D]">Jl. Uray Bawadi No. 41</div>
+                  <div className="mt-0.5 text-[11px] text-[#6B4355]">
+                    Depan Pondok Pak Nur, Pontianak
+                  </div>
+                  <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#A8295C]">
+                    Buka di Google Maps
+                    <ExternalLink className="h-3 w-3" />
+                  </div>
+                </div>
+              </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Active Promos Band — Deep Plum Luxury */}
+      {/* Active Promos Band — Berry Plum Luxury */}
       {activePromos.length > 0 && (
-        <section className="bg-[#3A1230] text-white">
+        <section className="bg-[#4A142D] text-white">
           <div className="mx-auto grid max-w-6xl grid-cols-1 divide-y divide-white/15 px-6 md:grid-cols-2 md:divide-y-0 md:divide-x">
             {activePromos.map((p) => (
               <div
                 key={p.id}
-                className="salon-reveal flex flex-col justify-between gap-2.5 py-8 md:px-8 md:first:pl-0 md:last:pr-0"
+                className="salon-reveal flex flex-col justify-between gap-2 py-7 md:px-8 md:first:pl-0 md:last:pr-0"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-xs text-[#F2BDD2]">
+                  <span className="text-xs text-[#F7C2D5]">
                     {p.branchId === 'all'
-                      ? 'Semua cabang'
+                      ? 'Berlaku di semua cabang'
                       : `Khusus cabang ${db.branches.find((b) => b.id === p.branchId)?.name || ''}`}{' '}
                     · s.d. {formatDateID(p.validUntil)}
                   </span>
-                  <span className="font-mono text-sm font-semibold text-[#F7DCE7]">
+                  <span className="font-mono text-sm font-bold text-[#FFE0EC]">
                     {p.discountLabel}
                   </span>
                 </div>
@@ -329,237 +465,274 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                 >
                   {p.title}
                 </h2>
-                <p className="text-xs leading-relaxed text-[#E7D3DE]">{p.subtitle}</p>
+                <p className="text-xs leading-relaxed text-[#F2D7E2]">{p.subtitle}</p>
               </div>
             ))}
           </div>
         </section>
       )}
 
-      {/* Simple 3-Step Booking Guide (Easy to Understand) */}
+      {/* Pink Building Exterior & Signature Space Showcase */}
+      <section id="sheren-gedung" className="mx-auto max-w-6xl px-6 py-20">
+        <div className="salon-reveal flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-xl">
+            <p className="text-xs font-semibold text-[#A8295C]">Gedung &amp; Suasana Studio</p>
+            <h2
+              className="mt-2 text-3xl font-semibold leading-tight text-[#4A142D] sm:text-4xl [text-wrap:balance]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Gedung pink ikonik yang mudah dikenali &amp; nyaman dari luar hingga dalam
+            </h2>
+          </div>
+          <a
+            href={MAPS_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E2BAC8] bg-white px-4 text-xs font-semibold text-[#4A142D] transition-colors hover:border-[#A8295C] whitespace-nowrap shrink-0"
+          >
+            <MapPin className="h-3.5 w-3.5 text-[#A8295C]" />
+            Petunjuk arah Google Maps
+          </a>
+        </div>
+
+        {/* Full-width Pink Building Facade Feature */}
+        <div className="salon-reveal mt-8 overflow-hidden rounded-3xl border-4 border-white bg-[#F5D6E0] shadow-[0_18px_48px_rgba(168,41,92,0.1)]">
+          <div className="aspect-[16/8.2] w-full overflow-hidden">
+            <img
+              src={sherenExteriorImg}
+              alt="Fasad gedung warna pink Sheren Beautycentre dengan jendela lengkung putih"
+              className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
+            />
+          </div>
+        </div>
+
+        {/* 3 Space Highlights */}
+        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {[
+            {
+              img: sherenEyelashImg,
+              title: 'Eyelash & Brow Suite',
+              desc: 'Area privat dinding panel pink dengan recliner empuk dan peralatan tersterilisasi.',
+              svc: 'svc-facial',
+            },
+            {
+              img: sherenPedicureImg,
+              title: 'Manicure & Foot Spa Corner',
+              desc: 'Kursi santai pedicure dengan rendam kaki hangat dan meja marmer nail art.',
+              svc: 'svc-pedicure',
+            },
+            {
+              img: sherenHairImg,
+              title: 'Hair Treatment @aletha.beautybar',
+              desc: 'Layanan creambath, hair spa, coloring, dan smoothing di ruang styling terang.',
+              svc: 'svc-hairspa',
+            },
+          ].map((item, idx) => (
+            <article
+              key={item.title}
+              className="salon-reveal group overflow-hidden rounded-2xl border border-[#F2D5DF] bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(168,41,92,0.1)]"
+              style={{ transitionDelay: `${idx * 90}ms` }}
+            >
+              <div className="aspect-[4/3] w-full overflow-hidden bg-[#FCEBF0]">
+                <img
+                  src={item.img}
+                  alt={item.title}
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                />
+              </div>
+              <div className="p-5">
+                <h3
+                  className="text-xl font-semibold text-[#4A142D]"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#644151]">{item.desc}</p>
+                <button
+                  type="button"
+                  onClick={() => onOpenBooking({ branchId: branch?.id, serviceId: item.svc })}
+                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#A8295C] hover:underline"
+                >
+                  Booking ruang ini
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Instagram Portfolio Gallery — NOT plain, filterable + lightbox */}
+      <section
+        id="sheren-portofolio"
+        className="border-y border-[#F2D5DF] bg-[#FCEBF0]/60 py-20"
+      >
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="salon-reveal flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A8295C]">
+                <Instagram className="h-3.5 w-3.5" />
+                <span>Portofolio @sheren.beautycentre · 2.594 Kiriman</span>
+              </div>
+              <h2
+                className="mt-2 text-3xl font-semibold text-[#4A142D] sm:text-4xl [text-wrap:balance]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Inspirasi hasil eyelash, nail art &amp; suasana studio kami
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#EBCAD6] bg-white p-1">
+              {(
+                [
+                  { id: 'semua', label: 'Semua' },
+                  { id: 'lash', label: 'Eyelash & Brow' },
+                  { id: 'nail', label: 'Nail Art' },
+                  { id: 'studio', label: 'Studio & Hair' },
+                ] as { id: PortfolioFilter; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setPortfolioFilter(tab.id)}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 whitespace-nowrap ${
+                    portfolioFilter === tab.id
+                      ? 'bg-[#A8295C] text-white'
+                      : 'text-[#644151] hover:text-[#4A142D]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            key={portfolioFilter}
+            className="salon-panel-fade mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {filteredPortfolio.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setLightboxItem(item)}
+                className="group relative overflow-hidden rounded-2xl border-2 border-white bg-white text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(168,41,92,0.16)]"
+              >
+                <div className="aspect-[4/4.2] w-full overflow-hidden bg-[#F5D6E0]">
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
+                  />
+                </div>
+                <div className="p-3.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-[#A8295C]">
+                    {item.tag}
+                  </div>
+                  <div className="mt-0.5 text-xs font-bold text-[#4A142D] line-clamp-1">
+                    {item.title}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href={IG_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#4A142D] px-6 text-xs font-semibold text-white transition-colors hover:bg-[#A8295C]"
+            >
+              <Instagram className="h-4 w-4" />
+              Lihat 2.594+ kiriman @sheren.beautycentre
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={ALETHA_IG_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#E2BAC8] bg-white px-5 text-xs font-semibold text-[#4A142D] transition-colors hover:border-[#A8295C]"
+            >
+              Hair Treatment @aletha.beautybar
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Simple 3-Step Booking Guide */}
       <section id="sheren-alur" className="mx-auto max-w-6xl px-6 py-20">
         <div className="salon-reveal max-w-xl">
-          <p className="text-xs font-medium text-[#9D2152]">Cara Reservasi Mudah</p>
+          <p className="text-xs font-semibold text-[#A8295C]">Mudah Dipahami</p>
           <h2
-            className="mt-2 text-3xl font-semibold text-[#221A1F] sm:text-4xl [text-wrap:balance]"
+            className="mt-2 text-3xl font-semibold text-[#4A142D] sm:text-4xl"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            Tiga langkah singkat sebelum perawatan Anda dimulai
+            3 langkah reservasi cepat tanpa ribet
           </h2>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="mt-9 grid grid-cols-1 gap-6 md:grid-cols-3">
           {HOW_IT_WORKS.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.step}
-                className="salon-reveal rounded-2xl border border-[#E5DCD9] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_32px_rgba(58,18,48,0.06)]"
+                className="salon-reveal rounded-2xl border border-[#F2D5DF] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(168,41,92,0.08)]"
                 style={{ transitionDelay: `${idx * 90}ms` }}
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className="text-3xl font-semibold text-[#9D2152]/80"
+                    className="text-3xl font-semibold text-[#C84376]"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {item.step}
                   </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FAF2F6] text-[#9D2152]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FCEBF0] text-[#A8295C]">
                     <Icon className="h-4 w-4" />
                   </div>
                 </div>
-                <h3 className="mt-5 text-base font-bold text-[#221A1F]">{item.title}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#5C4F56]">{item.desc}</p>
+                <h3 className="mt-4 text-base font-bold text-[#4A142D]">{item.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#644151]">{item.desc}</p>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* Studio Experience Asymmetric Gallery */}
-      <section id="sheren-signature" className="border-t border-[#E5DCD9] bg-white py-20">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="salon-reveal flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-xl">
-              <p className="text-xs font-medium text-[#9D2152]">Pengalaman Studio</p>
-              <h2
-                className="mt-2 text-3xl font-semibold leading-tight text-[#221A1F] sm:text-4xl [text-wrap:balance]"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                Perawatan menyeluruh dari ujung rambut hingga kuku
-              </h2>
-            </div>
-            <p className="max-w-sm text-xs leading-relaxed text-[#6B5F66]">
-              Peralatan selalu disterilkan setiap sesi, durasi jelas sejak awal, dan ruang perawatan
-              dirancang agar Anda bisa benar-benar rileks.
-            </p>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-7 lg:grid-cols-12">
-            <article className="salon-reveal group space-y-3 lg:col-span-7">
-              <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#E8DFDC]">
-                <img
-                  src={IMAGE_MAP.suite}
-                  alt="Ruang styling rambut Sheren Beautycentre"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                />
-              </div>
-              <div className="flex items-baseline justify-between gap-4 pt-1">
-                <h3
-                  className="text-2xl font-semibold text-[#221A1F]"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  Hair Styling &amp; Treatment Suite
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => onOpenBooking({ branchId: branch?.id, serviceId: 'svc-hairspa' })}
-                  className="text-xs font-semibold text-[#9D2152] hover:underline whitespace-nowrap"
-                >
-                  Pesan sesi →
-                </button>
-              </div>
-              <p className="max-w-lg text-xs leading-relaxed text-[#5C4F56]">
-                Potong, blow, coloring, smoothing, dan hair spa dengan konsultasi ringan sesuai
-                kondisi rambut Anda.
-              </p>
-            </article>
-
-            <article
-              className="salon-reveal group space-y-3 lg:col-span-5"
-              style={{ transitionDelay: '100ms' }}
-            >
-              <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#E8DFDC]">
-                <img
-                  src={IMAGE_MAP.ritual}
-                  alt="Rangkaian perawatan botanikal dan handuk bersih"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                />
-              </div>
-              <div className="flex items-baseline justify-between gap-4 pt-1">
-                <h3
-                  className="text-2xl font-semibold text-[#221A1F]"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  Ritual Botanikal &amp; Serum
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => onOpenBooking({ branchId: branch?.id, serviceId: 'svc-creambath' })}
-                  className="text-xs font-semibold text-[#9D2152] hover:underline whitespace-nowrap"
-                >
-                  Pesan sesi →
-                </button>
-              </div>
-              <p className="text-xs leading-relaxed text-[#5C4F56]">
-                Krim nutrisi pilihan dan pijat kepala lembut untuk membantu meredakan lelah serta
-                menjaga kelembapan rambut.
-              </p>
-            </article>
-
-            <article className="salon-reveal group space-y-3 lg:col-span-5">
-              <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#E8DFDC]">
-                <img
-                  src={IMAGE_MAP.facial}
-                  alt="Ruang perawatan wajah yang tenang"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                />
-              </div>
-              <div className="flex items-baseline justify-between gap-4 pt-1">
-                <h3
-                  className="text-2xl font-semibold text-[#221A1F]"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  Facial &amp; Relaksasi Wajah
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => onOpenBooking({ branchId: branch?.id, serviceId: 'svc-facial' })}
-                  className="text-xs font-semibold text-[#9D2152] hover:underline whitespace-nowrap"
-                >
-                  Pesan sesi →
-                </button>
-              </div>
-              <p className="text-xs leading-relaxed text-[#5C4F56]">
-                Pembersihan lembut, totok wajah, dan masker hidrasi di ruang tenang agar kulit
-                kembali segar dan rileks.
-              </p>
-            </article>
-
-            <article
-              className="salon-reveal group space-y-3 lg:col-span-7"
-              style={{ transitionDelay: '100ms' }}
-            >
-              <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#E8DFDC]">
-                <img
-                  src={IMAGE_MAP.nail}
-                  alt="Studio manicure dan pedicure Sheren Beautycentre"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                />
-              </div>
-              <div className="flex items-baseline justify-between gap-4 pt-1">
-                <h3
-                  className="text-2xl font-semibold text-[#221A1F]"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  Studio Manicure &amp; Pedicure
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => onOpenBooking({ branchId: branch?.id, serviceId: 'svc-manicure' })}
-                  className="text-xs font-semibold text-[#9D2152] hover:underline whitespace-nowrap"
-                >
-                  Pesan sesi →
-                </button>
-              </div>
-              <p className="max-w-lg text-xs leading-relaxed text-[#5C4F56]">
-                Perapian kuku tangan dan kaki, perawatan kutikula, hingga poles bersih dengan alat
-                higienis yang disterilkan setiap kali pakai.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      {/* Interactive Price List synced directly to branch & service data */}
-      <section id="sheren-layanan" className="border-t border-[#E5DCD9] bg-[#FBF8F6] py-20">
+      {/* Interactive Official Price List */}
+      <section id="sheren-layanan" className="border-t border-[#F2D5DF] bg-white py-20">
         <div className="mx-auto max-w-6xl space-y-8 px-6">
           <div className="salon-reveal flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-medium text-[#9D2152]">Menu Resmi &amp; Transparan</p>
+              <p className="text-xs font-semibold text-[#A8295C]">Treatment Lengkap Gak Pake Mahal</p>
               <h2
-                className="mt-2 text-3xl font-semibold text-[#221A1F] sm:text-4xl"
+                className="mt-2 text-3xl font-semibold text-[#4A142D] sm:text-4xl"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Daftar harga per cabang
+                Daftar harga resmi per cabang
               </h2>
-              <p className="mt-1.5 text-xs text-[#6B5F66]">
-                Pilih cabang dan kategori untuk melihat tarif serta estimasi durasi layanan.
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1 rounded-lg border border-[#E5DCD9] bg-white p-1">
+              <div className="flex items-center gap-1 rounded-lg border border-[#F2D5DF] bg-[#FFF7F9] p-1">
                 {activeBranches.map((b) => (
                   <button
                     key={b.id}
                     type="button"
                     onClick={() => setSelectedBranchId(b.id)}
-                    className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 whitespace-nowrap shrink-0 ${
+                    className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       branch?.id === b.id
-                        ? 'bg-[#3A1230] text-white'
-                        : 'text-[#5C4F56] hover:text-[#221A1F]'
+                        ? 'bg-[#4A142D] text-white'
+                        : 'text-[#644151] hover:text-[#4A142D]'
                     }`}
                   >
                     {b.name}
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-1 rounded-lg border border-[#E5DCD9] bg-white p-1">
+              <div className="flex items-center gap-1 rounded-lg border border-[#F2D5DF] bg-[#FFF7F9] p-1">
                 {activeCats.map((c) => (
                   <button
                     key={c.id}
@@ -568,10 +741,10 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                       setSelectedCatId(c.id);
                       setSelectedServiceId('');
                     }}
-                    className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 whitespace-nowrap shrink-0 ${
+                    className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       category?.id === c.id
-                        ? 'bg-[#9D2152] text-white'
-                        : 'text-[#5C4F56] hover:text-[#221A1F]'
+                        ? 'bg-[#A8295C] text-white'
+                        : 'text-[#644151] hover:text-[#4A142D]'
                     }`}
                   >
                     {c.name}
@@ -585,10 +758,9 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
             key={`${branch?.id}-${category?.id}`}
             className="salon-panel-fade grid grid-cols-1 items-start gap-8 lg:grid-cols-12"
           >
-            {/* Clean Price Ledger */}
-            <div className="divide-y divide-[#E8DFDC] overflow-hidden rounded-2xl border border-[#E5DCD9] bg-white lg:col-span-7">
+            <div className="divide-y divide-[#F6E1E8] overflow-hidden rounded-2xl border border-[#F2D5DF] bg-white lg:col-span-7">
               {catServices.length === 0 ? (
-                <div className="py-10 text-center text-sm text-[#6B5F66]">
+                <div className="py-10 text-center text-sm text-[#7A5466]">
                   Belum ada layanan aktif pada kategori ini.
                 </div>
               ) : (
@@ -601,18 +773,18 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                       type="button"
                       onClick={() => setSelectedServiceId(svc.id)}
                       className={`flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors ${
-                        isSel ? 'bg-[#FBF3F6]' : 'bg-white hover:bg-[#FAF7F5]'
+                        isSel ? 'bg-[#FCEBF0]' : 'bg-white hover:bg-[#FFF7F9]'
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className={`text-sm font-semibold ${isSel ? 'text-[#9D2152]' : 'text-[#221A1F]'}`}>
+                        <div className={`text-sm font-semibold ${isSel ? 'text-[#A8295C]' : 'text-[#4A142D]'}`}>
                           {svc.name}
                         </div>
-                        <div className="mt-0.5 text-xs text-[#6B5F66]">
+                        <div className="mt-0.5 text-xs text-[#7A5466]">
                           Estimasi {svc.durationMin} menit
                         </div>
                       </div>
-                      <div className="font-mono text-sm font-semibold tabular-nums text-[#221A1F] whitespace-nowrap">
+                      <div className="font-mono text-sm font-bold tabular-nums text-[#4A142D] whitespace-nowrap">
                         {formatIDR(price)}
                       </div>
                     </button>
@@ -621,35 +793,33 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
               )}
             </div>
 
-            {/* Selected Service Detail Card */}
-            <div className="overflow-hidden rounded-2xl border border-[#E5DCD9] bg-white lg:col-span-5">
-              <div className="aspect-[4/3] w-full overflow-hidden bg-[#E8DFDC]">
+            <div className="overflow-hidden rounded-2xl border border-[#F2D5DF] bg-[#FFF7F9] lg:col-span-5">
+              <div className="aspect-[4/3] w-full overflow-hidden bg-[#F5D6E0]">
                 <img
                   key={catImage}
                   src={catImage}
-                  alt={`Ilustrasi layanan ${category?.name || 'Sheren Beautycentre'}`}
-                  referrerPolicy="no-referrer"
+                  alt={`Layanan ${category?.name || 'Sheren Beautycentre'}`}
                   className="salon-panel-fade h-full w-full object-cover"
                 />
               </div>
               {activeService && (
                 <div key={activeService.id} className="salon-panel-fade p-6">
-                  <div className="text-xs text-[#6B5F66]">
+                  <div className="text-xs text-[#7A5466]">
                     {category?.name} · Cabang {branch?.name} · {activeService.durationMin} menit
                   </div>
                   <h3
-                    className="mt-1.5 text-2xl font-semibold text-[#221A1F]"
+                    className="mt-1.5 text-2xl font-semibold text-[#4A142D]"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {activeService.name}
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#5C4F56]">
+                  <p className="mt-2 text-xs leading-relaxed text-[#644151]">
                     {activeService.description}
                   </p>
-                  <div className="mt-5 flex items-center justify-between gap-4 border-t border-[#ECE4E1] pt-4">
+                  <div className="mt-5 flex items-center justify-between gap-4 border-t border-[#EED3DC] pt-4">
                     <div>
-                      <div className="text-[11px] text-[#6B5F66]">Tarif resmi</div>
-                      <div className="font-mono text-lg font-bold tabular-nums text-[#221A1F]">
+                      <div className="text-[11px] text-[#7A5466]">Tarif resmi</div>
+                      <div className="font-mono text-lg font-bold tabular-nums text-[#4A142D]">
                         {formatIDR(activeService.prices[branch?.id || ''] ?? 0)}
                       </div>
                     </div>
@@ -661,7 +831,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                           serviceId: activeService.id,
                         })
                       }
-                      className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#9D2152] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3A1230] whitespace-nowrap shrink-0"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#A8295C] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#4A142D] whitespace-nowrap shrink-0"
                     >
                       Booking layanan ini
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -674,20 +844,20 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
         </div>
       </section>
 
-      {/* Membership Privilege Cards */}
-      <section id="sheren-membership" className="border-t border-[#E5DCD9] bg-white py-20">
+      {/* Membership VIP Cards */}
+      <section id="sheren-membership" className="border-t border-[#F2D5DF] bg-[#FFF7F9] py-20">
         <div className="mx-auto max-w-6xl px-6">
           <div className="salon-reveal max-w-xl">
-            <p className="text-xs font-medium text-[#9D2152]">Program Loyalitas</p>
+            <p className="text-xs font-semibold text-[#A8295C]">Program Loyalitas</p>
             <h2
-              className="mt-2 text-3xl font-semibold text-[#221A1F] sm:text-4xl"
+              className="mt-2 text-3xl font-semibold text-[#4A142D] sm:text-4xl"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Keistimewaan Member VIP
             </h2>
-            <p className="mt-2 text-xs leading-relaxed text-[#5C4F56]">
-              Nikmati kemudahan booking online prioritas, riwayat kunjungan tersimpan rapi, serta
-              potongan harga sesuai tingkat keanggotaan.
+            <p className="mt-2 text-xs leading-relaxed text-[#644151]">
+              Prioritas jadwal, potongan harga layanan, dan riwayat perawatan rapi untuk pelanggan
+              setia Sheren Beautycentre.
             </p>
           </div>
 
@@ -699,8 +869,8 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                   key={tier.id}
                   className={`salon-reveal flex flex-col justify-between rounded-2xl border p-6 transition-all duration-300 hover:-translate-y-1 ${
                     isHighlight
-                      ? 'border-[#3A1230] bg-[#3A1230] text-white'
-                      : 'border-[#E5DCD9] bg-[#FBF8F6] text-[#221A1F]'
+                      ? 'border-[#4A142D] bg-[#4A142D] text-white shadow-[0_14px_34px_rgba(74,20,45,0.18)]'
+                      : 'border-[#F2D5DF] bg-white text-[#4A142D]'
                   }`}
                   style={{ transitionDelay: `${idx * 90}ms` }}
                 >
@@ -714,7 +884,7 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                       </h3>
                       <span
                         className={`font-mono text-lg font-bold tabular-nums ${
-                          isHighlight ? 'text-[#F7DCE7]' : 'text-[#9D2152]'
+                          isHighlight ? 'text-[#FFC7DC]' : 'text-[#A8295C]'
                         }`}
                       >
                         {tier.discountPercent}%
@@ -722,14 +892,14 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                     </div>
                     <p
                       className={`mt-1 text-[11px] ${
-                        isHighlight ? 'text-[#E3C8D6]' : 'text-[#6B5F66]'
+                        isHighlight ? 'text-[#F0C8D7]' : 'text-[#7A5466]'
                       }`}
                     >
                       Potongan harga layanan
                     </p>
                     <p
                       className={`mt-4 text-xs leading-relaxed ${
-                        isHighlight ? 'text-[#F4E6EE]' : 'text-[#4A3F45]'
+                        isHighlight ? 'text-[#F7E5EC]' : 'text-[#644151]'
                       }`}
                     >
                       {tier.benefit}
@@ -741,8 +911,8 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                     onClick={() => onOpenBooking({ branchId: branch?.id })}
                     className={`mt-6 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors ${
                       isHighlight
-                        ? 'bg-white text-[#3A1230] hover:bg-[#F7DCE7]'
-                        : 'border border-[#CFC4C1] bg-white text-[#221A1F] hover:border-[#9D2152]'
+                        ? 'bg-white text-[#4A142D] hover:bg-[#FCEBF0]'
+                        : 'border border-[#E2BAC8] bg-[#FFF7F9] text-[#4A142D] hover:border-[#A8295C]'
                     }`}
                   >
                     Jadwalkan kunjungan
@@ -755,17 +925,17 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
         </div>
       </section>
 
-      {/* Branches & Contact */}
-      <section id="sheren-cabang" className="border-t border-[#E5DCD9] bg-[#FBF8F6] py-20">
+      {/* Flagship Pontianak Location & Active Branches */}
+      <section id="sheren-lokasi" className="border-t border-[#F2D5DF] bg-white py-20">
         <div className="mx-auto max-w-6xl space-y-8 px-6">
           <div className="salon-reveal flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-medium text-[#9D2152]">Lokasi Resmi</p>
+              <p className="text-xs font-semibold text-[#A8295C]">Lokasi Resmi</p>
               <h2
-                className="mt-2 text-3xl font-semibold text-[#221A1F] sm:text-4xl"
+                className="mt-2 text-3xl font-semibold text-[#4A142D] sm:text-4xl"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                Kunjungi cabang Sheren Beautycentre
+                Kunjungi gedung pink Sheren Beautycentre
               </h2>
             </div>
             {primaryWa && (
@@ -773,60 +943,112 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
                 href={`https://wa.me/${primaryWa}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#CFC4C1] bg-white px-4 text-xs font-semibold text-[#221A1F] transition-colors hover:border-[#0B574A] whitespace-nowrap shrink-0"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E2BAC8] bg-[#FFF7F9] px-4 text-xs font-semibold text-[#4A142D] transition-colors hover:border-[#0B574A] whitespace-nowrap shrink-0"
               >
                 <MessageCircle className="h-3.5 w-3.5 text-[#0B574A]" />
-                Tanya lewat WhatsApp
+                Chat WhatsApp
               </a>
             )}
           </div>
 
+          {/* Primary Google Maps Flagship Card — Exact User Info */}
+          <div className="salon-reveal grid grid-cols-1 overflow-hidden rounded-3xl border border-[#F2D5DF] bg-[#FCEBF0]/55 lg:grid-cols-12">
+            <div className="aspect-[16/10] w-full overflow-hidden lg:col-span-5 lg:aspect-auto">
+              <img
+                src={sherenExteriorImg}
+                alt="Gedung Sheren Beautycentre Jl. Uray Bawadi No. 41 Pontianak"
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex flex-col justify-between gap-5 p-7 lg:col-span-7">
+              <div className="space-y-3">
+                <div className="text-xs font-semibold text-[#A8295C]">
+                  Studio Utama · Google Maps Verified
+                </div>
+                <h3
+                  className="text-3xl font-semibold text-[#4A142D]"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Sheren Beautycentre Pontianak
+                </h3>
+                <div className="flex items-start gap-2.5 text-xs text-[#4A2A38]">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#A8295C]" />
+                  <span>
+                    Jl. Uray Bawadi No. 41 [Depan Pondok Pak Nur], Sungai Bangkong, Kec. Pontianak
+                    Kota, Kalimantan Barat 78113
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 text-xs text-[#4A2A38]">
+                  <Clock className="h-4 w-4 shrink-0 text-[#A8295C]" />
+                  <span>Buka setiap hari pukul 09.00 – 20.00 WIB</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-xs text-[#4A2A38]">
+                  <Instagram className="h-4 w-4 shrink-0 text-[#A8295C]" />
+                  <span>@sheren.beautycentre · Hair Treatment @aletha.beautybar</span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onOpenBooking({ branchId: branch?.id })}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#A8295C] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#4A142D]"
+                >
+                  Booking sekarang
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+                <a
+                  href={MAPS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E2BAC8] bg-white px-4 text-xs font-semibold text-[#4A142D] hover:border-[#A8295C]"
+                >
+                  Buka Google Maps
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Connected Operational Branches */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {activeBranches.map((b, idx) => {
+            {activeBranches.map((b) => {
               const count = db.therapists.filter((t) => t.isActive && t.branchId === b.id).length;
               return (
                 <div
                   key={b.id}
-                  className="salon-reveal flex flex-col justify-between space-y-5 rounded-2xl border border-[#E5DCD9] bg-white p-7 transition-all duration-300 hover:shadow-[0_12px_32px_rgba(58,18,48,0.05)]"
-                  style={{ transitionDelay: `${idx * 90}ms` }}
+                  className="salon-reveal flex flex-col justify-between space-y-4 rounded-2xl border border-[#F2D5DF] bg-[#FFF7F9] p-6"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3
-                        className="text-2xl font-semibold text-[#221A1F]"
+                      <h4
+                        className="text-xl font-semibold text-[#4A142D]"
                         style={{ fontFamily: 'var(--font-display)' }}
                       >
-                        Cabang {b.name}
-                      </h3>
-                      <span className="font-mono text-xs tabular-nums text-[#6B5F66]">
+                        Unit Reservasi — {b.name}
+                      </h4>
+                      <span className="font-mono text-xs tabular-nums text-[#7A5466]">
                         {count} terapis aktif
                       </span>
                     </div>
-                    <div className="flex items-start gap-2.5 text-xs text-[#4A3F45]">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#9D2152]" />
+                    <div className="flex items-start gap-2 text-xs text-[#644151]">
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A8295C]" />
                       <span>{b.address}</span>
                     </div>
-                    <div className="flex items-center gap-2.5 text-xs text-[#4A3F45]">
-                      <Clock className="h-4 w-4 shrink-0 text-[#9D2152]" />
-                      <span>Buka setiap hari pukul {b.openHours}</span>
-                    </div>
-                    <div className="flex items-center gap-2.5 text-xs text-[#4A3F45]">
-                      <Phone className="h-4 w-4 shrink-0 text-[#9D2152]" />
+                    <div className="flex items-center gap-2 text-xs text-[#644151]">
+                      <Phone className="h-3.5 w-3.5 shrink-0 text-[#A8295C]" />
                       <span className="font-mono tabular-nums">
                         {b.phone} · WA {b.whatsapp}
                       </span>
                     </div>
                   </div>
-                  <div className="border-t border-[#F0E9E6] pt-4">
-                    <button
-                      type="button"
-                      onClick={() => onOpenBooking({ branchId: b.id })}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3A1230] transition-colors hover:text-[#9D2152]"
-                    >
-                      Booking di cabang {b.name}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenBooking({ branchId: b.id })}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A8295C] hover:underline"
+                  >
+                    Jadwalkan di unit {b.name}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               );
             })}
@@ -834,33 +1056,104 @@ export function PortalView({ onOpenBooking, onEnterErp }: PortalViewProps) {
         </div>
       </section>
 
-      {/* Quiet Luxury Footer — separate from internal ERP */}
-      <footer className="border-t border-[#E5DCD9] bg-white py-10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[#6B5F66]">
+      {/* Quiet Blush-White Footer */}
+      <footer className="border-t border-[#F2D5DF] bg-[#FFF7F9] py-10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[#7A5466]">
           <div className="flex flex-wrap items-baseline gap-3">
             <span
-              className="text-xl font-semibold text-[#221A1F]"
+              className="text-xl font-semibold text-[#4A142D]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Sheren Beautycentre
             </span>
-            <span>© 2026 · Hak cipta dilindungi</span>
+            <span>· @sheren.beautycentre · Pontianak</span>
           </div>
           <div className="flex flex-wrap items-center gap-5">
-            <a href="#sheren-alur" className="hover:text-[#221A1F]">Cara Booking</a>
-            <a href="#sheren-signature" className="hover:text-[#221A1F]">Pengalaman</a>
-            <a href="#sheren-layanan" className="hover:text-[#221A1F]">Daftar Harga</a>
-            <a href="#sheren-cabang" className="hover:text-[#221A1F]">Cabang</a>
+            <a href="#sheren-gedung" className="hover:text-[#4A142D]">Gedung</a>
+            <a href="#sheren-portofolio" className="hover:text-[#4A142D]">Portofolio</a>
+            <a href="#sheren-layanan" className="hover:text-[#4A142D]">Harga</a>
+            <a href="#sheren-lokasi" className="hover:text-[#4A142D]">Lokasi</a>
             <button
               type="button"
               onClick={onEnterErp}
-              className="font-semibold text-[#3A1230] hover:text-[#9D2152] hover:underline"
+              className="font-semibold text-[#A8295C] hover:text-[#4A142D] hover:underline"
             >
               Masuk Dashboard Staf
             </button>
           </div>
         </div>
       </footer>
+
+      {/* Clean Portfolio Lightbox Modal */}
+      {lightboxItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2D1823]/75 p-4 backdrop-blur-xs"
+          onClick={() => setLightboxItem(null)}
+        >
+          <div
+            className="salon-panel-fade relative grid w-full max-w-3xl grid-cols-1 overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-12"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxItem(null)}
+              className="absolute top-3 right-3 z-10 rounded-full bg-white/90 p-1.5 text-[#4A142D] shadow-sm hover:bg-[#FCEBF0]"
+              aria-label="Tutup pratinjau"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <div className="aspect-[4/4] w-full overflow-hidden bg-[#FCEBF0] md:col-span-7">
+              <img
+                src={lightboxItem.image}
+                alt={lightboxItem.title}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex flex-col justify-between gap-5 p-6 md:col-span-5">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-[#A8295C]">
+                  {lightboxItem.tag}
+                </div>
+                <h3
+                  className="mt-1.5 text-2xl font-semibold text-[#4A142D]"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  {lightboxItem.title}
+                </h3>
+                <p className="mt-3 text-xs leading-relaxed text-[#644151]">
+                  {lightboxItem.caption}
+                </p>
+                <div className="mt-4 text-[11px] text-[#7A5466]">
+                  Sheren Beautycentre · Jl. Uray Bawadi No. 41, Pontianak
+                </div>
+              </div>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const svc = lightboxItem.serviceId;
+                    setLightboxItem(null);
+                    onOpenBooking({ branchId: branch?.id, serviceId: svc });
+                  }}
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-[#A8295C] text-xs font-semibold text-white hover:bg-[#4A142D]"
+                >
+                  Booking treatment ini
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+                <a
+                  href={IG_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-[#E2BAC8] bg-[#FFF7F9] text-xs font-semibold text-[#4A142D] hover:border-[#A8295C]"
+                >
+                  <Instagram className="h-3.5 w-3.5" />
+                  Buka @sheren.beautycentre
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
