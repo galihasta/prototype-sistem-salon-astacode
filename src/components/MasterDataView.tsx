@@ -150,10 +150,12 @@ const MASTER_CONFIGS: MasterConfig[] = [
       { label: 'Kategori', render: (r, db) => db.serviceCategories.find((c) => c.id === r.categoryId)?.name || '-' },
       { label: 'Durasi', render: (r) => `${r.durationMin || 0} mnt` },
       {
-        label: 'Harga Dadaha / Cihideung',
-        render: (r) => {
+        label: 'Harga per cabang',
+        render: (r, db) => {
           const p = (r.prices as Record<string, number>) || {};
-          return `Rp ${(p['cab-dad'] || 0).toLocaleString('id-ID')} / ${(p['cab-cih'] || 0).toLocaleString('id-ID')}`;
+          return db.branches
+            .map((b) => `${b.name}: Rp ${(p[b.id] || 0).toLocaleString('id-ID')}`)
+            .join(' · ');
         },
       },
     ],
@@ -161,8 +163,6 @@ const MASTER_CONFIGS: MasterConfig[] = [
       { key: 'name', label: 'Nama layanan', type: 'text', required: true },
       { key: 'categoryId', label: 'Kategori', type: 'select', options: (db) => db.serviceCategories.map((c) => ({ value: c.id, label: c.name })) },
       { key: 'durationMin', label: 'Durasi standar (menit)', type: 'number' },
-      { key: 'price_cab_dad', label: 'Harga Cabang Dadaha (Rp)', type: 'number' },
-      { key: 'price_cab_cih', label: 'Harga Cabang Cihideung (Rp)', type: 'number' },
       { key: 'description', label: 'Deskripsi layanan', type: 'text' },
       { key: 'isActive', label: 'Aktif', type: 'checkbox' },
     ],
@@ -170,8 +170,7 @@ const MASTER_CONFIGS: MasterConfig[] = [
       name: '',
       categoryId: db.serviceCategories[0]?.id || '',
       durationMin: 60,
-      price_cab_dad: 100000,
-      price_cab_cih: 110000,
+      prices: Object.fromEntries(db.branches.map((b) => [b.id, 100000])),
       description: '',
       isActive: true,
     }),
@@ -406,7 +405,19 @@ const MASTER_CONFIGS: MasterConfig[] = [
     ],
     fields: [
       { key: 'code', label: 'Kode', type: 'text', required: true },
-      { key: 'name', label: 'Nama kategori', type: 'text', required: true },
+      {
+        key: 'name',
+        label: 'Nama kategori',
+        type: 'select',
+        required: true,
+        options: () => [
+          { value: 'Aset', label: 'Aset' },
+          { value: 'Kewajiban', label: 'Kewajiban' },
+          { value: 'Modal', label: 'Modal' },
+          { value: 'Pendapatan', label: 'Pendapatan' },
+          { value: 'Beban', label: 'Beban' },
+        ],
+      },
       {
         key: 'normalBalance',
         label: 'Saldo normal',
@@ -498,7 +509,14 @@ const MASTER_CONFIGS: MasterConfig[] = [
       { key: 'linkedAccountId', label: 'Akun COA terhubung', type: 'select', options: (db) => db.accounts.map((a) => ({ value: a.id, label: `${a.code} ${a.name}` })) },
       { key: 'isActive', label: 'Aktif', type: 'checkbox' },
     ],
-    defaults: (db) => ({ bankName: '', accountNumber: '', accountHolder: '', branchId: 'all', linkedAccountId: 'acc-bca', isActive: true }),
+    defaults: (db) => ({
+      bankName: '',
+      accountNumber: '',
+      accountHolder: '',
+      branchId: 'all',
+      linkedAccountId: db.accounts.find((a) => a.isCashBank)?.id || db.accounts[0]?.id || '',
+      isActive: true,
+    }),
   },
 ];
 
@@ -577,7 +595,11 @@ export function MasterDataView() {
     setEditingRow(row);
     if (masterKey === 'services') {
       const p = (row.prices as Record<string, number>) || {};
-      setFormState({ ...row, price_cab_dad: p['cab-dad'] ?? 0, price_cab_cih: p['cab-cih'] ?? 0 });
+      const nextPrices: Record<string, number> = {};
+      db.branches.forEach((b) => {
+        nextPrices[b.id] = p[b.id] ?? 0;
+      });
+      setFormState({ ...row, prices: nextPrices });
     } else {
       setFormState({ ...row });
     }
@@ -595,12 +617,12 @@ export function MasterDataView() {
 
     const payload: Record<string, unknown> = { ...formState };
     if (masterKey === 'services') {
-      payload.prices = {
-        'cab-dad': Number(formState.price_cab_dad) || 0,
-        'cab-cih': Number(formState.price_cab_cih) || 0,
-      };
-      delete payload.price_cab_dad;
-      delete payload.price_cab_cih;
+      const rawPrices = (formState.prices as Record<string, unknown>) || {};
+      const cleanPrices: Record<string, number> = {};
+      db.branches.forEach((b) => {
+        cleanPrices[b.id] = Math.max(0, Number(rawPrices[b.id]) || 0);
+      });
+      payload.prices = cleanPrices;
     }
 
     cfg.fields.forEach((f) => {
@@ -995,21 +1017,29 @@ export function MasterDataView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFEBED]">
-                {filteredAudit.map((l) => (
-                  <tr key={l.id}>
-                    <td className="px-3 py-2 font-mono text-[11px] tabular-nums whitespace-nowrap">
-                      {formatDateTimeID(l.timestamp)}
+                {filteredAudit.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-8 text-center text-[#6B5F66]">
+                      Tidak ada aktivitas audit yang cocok dengan filter.
                     </td>
-                    <td className="px-3 py-2 font-semibold text-[#221A1F] whitespace-nowrap">
-                      {l.userName}
-                    </td>
-                    <td className="px-3 py-2 whitespace-nowrap">{l.branchName}</td>
-                    <td className="px-3 py-2 whitespace-nowrap text-[#5C4F56]">
-                      {l.module} · {l.action}
-                    </td>
-                    <td className="px-3 py-2 text-[#3A3035]">{l.detail}</td>
                   </tr>
-                ))}
+                ) : (
+                  filteredAudit.map((l) => (
+                    <tr key={l.id}>
+                      <td className="px-3 py-2 font-mono text-[11px] tabular-nums whitespace-nowrap">
+                        {formatDateTimeID(l.timestamp)}
+                      </td>
+                      <td className="px-3 py-2 font-semibold text-[#221A1F] whitespace-nowrap">
+                        {l.userName}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">{l.branchName}</td>
+                      <td className="px-3 py-2 whitespace-nowrap text-[#5C4F56]">
+                        {l.module} · {l.action}
+                      </td>
+                      <td className="px-3 py-2 text-[#3A3035]">{l.detail}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -1067,7 +1097,10 @@ export function MasterDataView() {
               type="file"
               accept="application/json"
               className="hidden"
-              onChange={(e) => handleImportFile(e.target.files?.[0])}
+              onChange={(e) => {
+                handleImportFile(e.target.files?.[0]);
+                e.target.value = '';
+              }}
             />
             <button
               type="button"
@@ -1135,6 +1168,32 @@ export function MasterDataView() {
               </label>
             );
           })}
+          {masterKey === 'services' &&
+            db.branches.map((b) => {
+              const priceMap = (formState.prices as Record<string, number | string>) || {};
+              return (
+                <label key={`price-${b.id}`} className="space-y-1">
+                  <span className="text-xs font-semibold text-[#4A3F45]">
+                    Harga Cabang {b.name} (Rp)
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={String(priceMap[b.id] ?? 0)}
+                    onChange={(e) =>
+                      setFormState((prev) => ({
+                        ...prev,
+                        prices: {
+                          ...((prev.prices as Record<string, number | string>) || {}),
+                          [b.id]: e.target.value,
+                        },
+                      }))
+                    }
+                    className="h-9 w-full rounded-lg border border-[#CFC6CB] px-3 font-mono text-xs tabular-nums"
+                  />
+                </label>
+              );
+            })}
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <button

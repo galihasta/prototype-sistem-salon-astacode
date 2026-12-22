@@ -97,6 +97,18 @@ export function BookingView({ onDoneGoQueue }: BookingViewProps) {
     return branchTherapists.length > 0 && busySet.size >= branchTherapists.length;
   };
 
+  const allSlotsFull = SLOTS.every((m) => getSlotConflict(m));
+  const selectedSlotBusy = getSlotConflict(slotMin);
+
+  useEffect(() => {
+    if (step !== 4) return;
+    if (getSlotConflict(slotMin)) {
+      const firstFree = SLOTS.find((m) => !getSlotConflict(m));
+      if (firstFree !== undefined) setSlotMin(firstFree);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [branchId, date, therapistId, serviceId, step]);
+
   const handleLogin = () => {
     const clean = digitsOnly(phoneInput);
     if (!clean) {
@@ -429,6 +441,12 @@ export function BookingView({ onDoneGoQueue }: BookingViewProps) {
               <p className="mt-2 text-xs text-[#6B5F66]">
                 Slot bertanda coret sudah terisi/bentrok dengan jadwal aktif di Papan Antrian.
               </p>
+              {allSlotsFull && (
+                <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#F0C8C5] bg-[#FDF1F0] px-3 py-2 text-xs font-semibold text-[#9A1F18]">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>Semua slot pada tanggal dan terapis ini sudah penuh. Pilih tanggal atau terapis lain.</span>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -535,11 +553,12 @@ export function BookingView({ onDoneGoQueue }: BookingViewProps) {
             </button>
             <button
               type="button"
+              disabled={step === 4 && (allSlotsFull || selectedSlotBusy)}
               onClick={() => {
                 if (step === 5) handleConfirm();
                 else setStep((prev) => prev + 1);
               }}
-              className="rounded-lg bg-[#A81E55] px-5 py-2 text-xs font-semibold text-white hover:bg-[#8C1746]"
+              className="rounded-lg bg-[#A81E55] px-5 py-2 text-xs font-semibold text-white hover:bg-[#8C1746] disabled:opacity-40"
             >
               {step === 5 ? (editingRes ? 'Simpan perubahan' : 'Konfirmasi booking') : 'Lanjut'}
             </button>

@@ -49,7 +49,7 @@ export function TugasView() {
     const scopeEmp = db.employees.filter(
       (e) => e.isActive && (branchFilter === 'all' || e.branchId === branchFilter),
     );
-    return scopeEmp.slice(0, 8).map((e) => {
+    return scopeEmp.map((e) => {
       const mine = db.tasks.filter((t) => t.assigneeId === e.id);
       const done = mine.filter((t) => t.statusId === 'st-done').length;
       return {
@@ -79,8 +79,10 @@ export function TugasView() {
     setEditing(null);
     setFTitle('');
     setFDesc('');
-    setFBranchId(branchFilter !== 'all' ? branchFilter : activeBranches[0]?.id || 'cab-dad');
-    setFAssigneeId(db.employees[0]?.id || '');
+    const targetBranch = branchFilter !== 'all' ? branchFilter : activeBranches[0]?.id || 'cab-dad';
+    setFBranchId(targetBranch);
+    const branchEmp = db.employees.find((e) => e.isActive && e.branchId === targetBranch);
+    setFAssigneeId(branchEmp?.id || db.employees.find((e) => e.isActive)?.id || '');
     setFDueDate('2026-12-26');
     setFKpiId(db.kpiIndicators[0]?.id || 'kpi-task');
     setFAttachments([]);
@@ -229,7 +231,7 @@ export function TugasView() {
       {/* Team Progress Strip */}
       <section className="rounded-xl border border-[#E4DEE1] bg-white p-4">
         <h2 className="text-xs font-bold text-[#221A1F]">Monitoring progres kerja tim</h2>
-        <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+        <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {progressByPerson.map((p) => (
             <div key={p.emp.id} className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
@@ -395,6 +397,32 @@ export function TugasView() {
                             Submit KPI &amp; bukti
                           </button>
                         )}
+
+                        {canEdit && t.statusId === 'st-review' && (
+                          <button
+                            type="button"
+                            onClick={() => moveStatus(t, 'st-prog')}
+                            className="w-full rounded-md border border-[#CFC6CB] bg-white py-1.5 text-xs font-semibold text-[#5C4F56] hover:border-[#A81E55]"
+                          >
+                            Kembalikan untuk revisi
+                          </button>
+                        )}
+
+                        {canEdit &&
+                          t.statusId !== 'st-todo' &&
+                          t.statusId !== 'st-prog' &&
+                          t.statusId !== 'st-review' &&
+                          t.statusId !== 'st-done' &&
+                          colIdx < statuses.length - 1 && (
+                            <button
+                              type="button"
+                              onClick={() => moveStatus(t, statuses[colIdx + 1].id)}
+                              className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#CFC6CB] bg-white py-1.5 text-xs font-semibold text-[#221A1F] hover:border-[#A81E55]"
+                            >
+                              Lanjut ke {statuses[colIdx + 1].name}
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          )}
                       </article>
                     );
                   })

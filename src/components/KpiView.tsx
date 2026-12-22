@@ -44,18 +44,21 @@ export function KpiView() {
     return scopeEmps.map((e, idx) => {
       const doneRes = db.reservations.filter(
         (r) =>
-          r.date.startsWith(period) &&
+          (period === 'all' || r.date.startsWith(period)) &&
           r.status === 'selesai' &&
           r.therapistId === e.therapistId,
       );
       const manual = db.manualRecaps.filter(
-        (m) => m.date.startsWith(period) && m.employeeId === e.id,
+        (m) => (period === 'all' || m.date.startsWith(period)) && m.employeeId === e.id,
       );
       const totalServices = doneRes.length + manual.length;
 
       // Dynamic score components seeded deterministically from real tasks & completed services
+      const inPeriod = (isoDate?: string) =>
+        period === 'all' || !isoDate || isoDate.startsWith(period);
+
       const myTasks = db.tasks.filter(
-        (t) => t.assigneeId === e.id && t.createdAt.startsWith(period.slice(0, 4)),
+        (t) => t.assigneeId === e.id && (inPeriod(t.dueDate) || inPeriod(t.createdAt)),
       );
       const ratedTasks = myTasks.filter((t) => t.kpiScore !== undefined);
       const taskScore = ratedTasks.length
@@ -103,12 +106,20 @@ export function KpiView() {
   const [draftNote, setDraftNote] = useState<string | null>(null);
   const currentNoteVal = draftNote !== null ? draftNote : noteObj?.note || '';
 
+  const inPeriodScope = (iso?: string) =>
+    period === 'all' || !iso || iso.startsWith(period);
+
   const pendingTasks = db.tasks.filter(
     (t) =>
-      t.statusId === 'st-review' && (branchFilter === 'all' || t.branchId === branchFilter),
+      t.statusId === 'st-review' &&
+      (branchFilter === 'all' || t.branchId === branchFilter) &&
+      (inPeriodScope(t.submittedAt) || inPeriodScope(t.dueDate)),
   );
   const ratedTasks = db.tasks.filter(
-    (t) => t.statusId === 'st-done' && (branchFilter === 'all' || t.branchId === branchFilter),
+    (t) =>
+      t.statusId === 'st-done' &&
+      (branchFilter === 'all' || t.branchId === branchFilter) &&
+      (inPeriodScope(t.ratedAt) || inPeriodScope(t.dueDate)),
   );
 
   const openRateModal = (t: TaskItem) => {
@@ -285,6 +296,7 @@ export function KpiView() {
           >
             <option value="2026-12">Desember 2026</option>
             <option value="2026-11">November 2026</option>
+            <option value="all">Semua periode</option>
           </select>
           <select
             aria-label="Cabang KPI"

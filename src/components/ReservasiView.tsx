@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Undo2, Trash2, Edit3, Clock } from 'lucide-react';
 import { useErpStore } from '../store/useErpStore';
 import type { Reservation, ReservationStatus } from '../types/erp';
@@ -19,6 +19,7 @@ const HOURS = ['09', '10', '11', '12', '13', '14', '15', '16', '17'];
 export function ReservasiView() {
   const {
     db,
+    currentUserId,
     updateDb,
     getAccess,
     queueClockMin,
@@ -35,10 +36,19 @@ export function ReservasiView() {
 
   const canEdit = getAccess('reservasi') === 'full';
   const activeBranches = db.branches.filter((b) => b.isActive);
+  const currentUser = db.users.find((u) => u.id === currentUserId);
 
   const [branchId, setBranchId] = useState<string>(activeBranches[0]?.id || 'cab-dad');
   const [date, setDate] = useState<string>(TODAY_ISO);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!currentUser || !currentUser.branchId || currentUser.branchId === 'all') return;
+    if (activeBranches.some((b) => b.id === currentUser.branchId)) {
+      setBranchId(currentUser.branchId);
+      setSelectedId(null);
+    }
+  }, [currentUserId, currentUser?.branchId]);
   const [formOpen, setFormOpen] = useState<boolean>(false);
   const [editing, setEditing] = useState<Reservation | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Reservation | null>(null);
@@ -118,6 +128,14 @@ export function ReservasiView() {
 
   const bookedUnassigned = useMemo(
     () => dayReservations.filter((r) => r.status === 'booked' && !r.therapistId),
+    [dayReservations],
+  );
+
+  const inactiveRes = useMemo(
+    () =>
+      dayReservations.filter(
+        (r) => r.status === 'batal' || r.status === 'tidak_datang',
+      ),
     [dayReservations],
   );
 
@@ -446,7 +464,12 @@ export function ReservasiView() {
               <div className="divide-y divide-[#EFEBED]">
                 {branchTherapists.map((th) => {
                   const shift = db.shifts.find((s) => s.id === th.shiftId);
-                  const blocks = dayReservations.filter((r) => r.therapistId === th.id);
+                  const blocks = dayReservations.filter(
+                    (r) =>
+                      r.therapistId === th.id &&
+                      r.status !== 'batal' &&
+                      r.status !== 'tidak_datang',
+                  );
                   return (
                     <div key={th.id} className="flex min-h-[62px] items-stretch">
                       <div className="flex w-32 shrink-0 flex-col justify-center pr-3">
@@ -586,6 +609,36 @@ export function ReservasiView() {
               </div>
             </div>
           </div>
+
+          {inactiveRes.length > 0 && (
+            <div className="mt-4 border-t border-[#EAE5E7] pt-3">
+              <h3 className="text-xs font-bold text-[#6B5F66]">
+                Batal / tidak datang ({inactiveRes.length})
+              </h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {inactiveRes.map((res) => (
+                  <button
+                    key={res.id}
+                    type="button"
+                    onClick={() => setSelectedId(res.id)}
+                    className={`rounded-lg border px-3 py-1.5 text-left text-xs ${
+                      selected?.id === res.id
+                        ? 'border-[#A81E55] bg-[#FBF3F6]'
+                        : 'border-[#E4DEE1] bg-[#FAF8F9] hover:border-[#A81E55]'
+                    }`}
+                  >
+                    <span className="font-mono font-semibold text-[#221A1F]">
+                      {res.queueCode}
+                    </span>{' '}
+                    · {res.customerName}{' '}
+                    <span className="font-semibold text-[#9A1F18]">
+                      ({res.status === 'batal' ? 'Batal' : 'Tidak datang'})
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Detail Panel */}

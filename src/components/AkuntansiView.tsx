@@ -30,17 +30,24 @@ export function AkuntansiView() {
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [deleteJournal, setDeleteJournal] = useState<JournalEntry | null>(null);
 
-  // Journal Entry Editor state
+  // Journal Entry Editor state (populated immediately from first draft journal)
+  const initialDraft = db.journals.find((j) => j.status === 'draft') || null;
   const [selectedJournalId, setSelectedJournalId] = useState<string | null>(
-    db.journals.find((j) => j.status === 'draft')?.id || null,
+    initialDraft?.id || null,
   );
-  const [jDate, setJDate] = useState(TODAY_ISO);
-  const [jBranchId, setJBranchId] = useState(activeBranches[0]?.id || 'cab-dad');
-  const [jDesc, setJDesc] = useState('');
-  const [jLines, setJLines] = useState<JournalLine[]>([
-    { id: genId('jl'), accountId: 'acc-kas', debit: 0, credit: 0, memo: '' },
-    { id: genId('jl'), accountId: 'acc-pendjasa', debit: 0, credit: 0, memo: '' },
-  ]);
+  const [jDate, setJDate] = useState(initialDraft?.date || TODAY_ISO);
+  const [jBranchId, setJBranchId] = useState(
+    initialDraft?.branchId || activeBranches[0]?.id || 'cab-dad',
+  );
+  const [jDesc, setJDesc] = useState(initialDraft?.description || '');
+  const [jLines, setJLines] = useState<JournalLine[]>(
+    initialDraft
+      ? initialDraft.lines.map((l) => ({ ...l }))
+      : [
+          { id: genId('jl'), accountId: db.accounts[0]?.id || 'acc-kas', debit: 0, credit: 0, memo: '' },
+          { id: genId('jl'), accountId: 'acc-pendjasa', debit: 0, credit: 0, memo: '' },
+        ],
+  );
 
   const activePeriodStr = dateFrom.slice(0, 7) || '2026-12';
   const activePeriodObj = db.accountingPeriods.find((p) => p.period === activePeriodStr);
@@ -653,7 +660,13 @@ export function AkuntansiView() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {isPeriodLocked(jDate) && (
+              <div className="rounded-lg border border-[#F0C8C5] bg-[#FDF1F0] px-3 py-2 text-xs font-semibold text-[#9A1F18]">
+                Periode {jDate.slice(0, 7)} sudah terkunci (tutup buku). Jurnal pada tanggal ini tidak dapat diubah atau diposting.
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="space-y-1">
                 <span className="text-xs font-semibold text-[#4A3F45]">Tanggal</span>
                 <input
@@ -679,7 +692,7 @@ export function AkuntansiView() {
                   ))}
                 </select>
               </label>
-              <label className="space-y-1 sm:col-span-3">
+              <label className="space-y-1 sm:col-span-2">
                 <span className="text-xs font-semibold text-[#4A3F45]">Keterangan transaksi</span>
                 <input
                   type="text"
@@ -815,7 +828,7 @@ export function AkuntansiView() {
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CFC6CB] bg-white px-3 text-xs font-semibold text-[#221A1F] hover:border-[#A81E55]"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  + Baris
+                  Tambah baris
                 </button>
                 <div className="flex items-center gap-2">
                   <button

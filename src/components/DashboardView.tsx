@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useErpStore } from '../store/useErpStore';
 import type { ModuleKey } from '../types/erp';
@@ -9,11 +9,21 @@ interface DashboardViewProps {
 }
 
 export function DashboardView({ onNavigate }: DashboardViewProps) {
-  const { db } = useErpStore();
+  const { db, currentUserId } = useErpStore();
   const [branchFilter, setBranchFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>(TODAY_ISO);
 
   const activeBranches = db.branches.filter((b) => b.isActive);
+  const currentUser = db.users.find((u) => u.id === currentUserId);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    if (currentUser.branchId && currentUser.branchId !== 'all') {
+      setBranchFilter(currentUser.branchId);
+    } else {
+      setBranchFilter('all');
+    }
+  }, [currentUserId, currentUser?.branchId]);
 
   const metrics = useMemo(() => {
     const scopeRes = db.reservations.filter(
@@ -89,7 +99,14 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
       const thCount = db.therapists.filter((t) => t.isActive && t.branchId === b.id).length;
       const filledMin = res
         .filter((r) => r.status === 'selesai' || r.status === 'dilayani')
-        .reduce((acc, r) => acc + r.durationMin, 0);
+        .reduce(
+          (acc, r) =>
+            acc +
+            (r.actualEndMin && r.actualStartMin
+              ? Math.max(10, r.actualEndMin - r.actualStartMin)
+              : r.durationMin),
+          0,
+        );
       const util = thCount ? Math.min(100, Math.round((filledMin / (thCount * 480)) * 100)) : 0;
       return {
         id: b.id,
